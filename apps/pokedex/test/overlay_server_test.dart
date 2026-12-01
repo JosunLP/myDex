@@ -77,6 +77,17 @@ void main() {
     expect((await request('/sprite/missingno')).$1, 404);
   });
 
+  test('a stop during a pending start closes the new socket', () async {
+    final other = OverlayServer(
+      content: () => const {},
+      sprite: (_, _, _) => null,
+    );
+    final starting = other.start(0);
+    await other.stop();
+    await expectLater(starting, throwsStateError);
+    expect(other.port, isNull);
+  });
+
   test('foreign host names are refused (DNS rebinding)', () async {
     expect((await request('/team.json', host: 'evil.example')).$1, 421);
     expect((await request('/team.json', host: 'localhost')).$1, 200);

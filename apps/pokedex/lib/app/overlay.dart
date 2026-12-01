@@ -71,8 +71,15 @@ Map<String, Object?> overlayContent({
   required Team? team,
   required String language,
   required AppLocalizations l10n,
+  bool mediaReady = true,
 }) {
-  final body = <String, Object?>{'team': null, 'members': const <Object?>[]};
+  final body = <String, Object?>{
+    'team': null,
+    'members': const <Object?>[],
+    // Part of the revision: sprites missing while the media pack was still
+    // loading are requested again once it is ready.
+    'mediaReady': mediaReady,
+  };
   if (team != null && catalog.hasVersion(team.version)) {
     final ctx = catalog.contextFor(team.version);
     body['team'] = team.name;
@@ -169,7 +176,8 @@ class OverlayController extends Notifier<OverlayStatus> {
     final catalog = ref.read(catalogProvider).value?.snapshot;
     final settings = ref.read(settingsProvider);
     final ui = settings.uiLanguage ?? _systemLanguage();
-    final language = settings.dataLanguage ?? ui;
+    // Like the app: without a data language, the resolved UI language.
+    final language = settings.dataLanguage ?? _supported(ui).languageCode;
     if (catalog == null) {
       return {'team': null, 'members': const <Object?>[], 'revision': '-'};
     }
@@ -181,6 +189,7 @@ class OverlayController extends Notifier<OverlayStatus> {
       ),
       language: language,
       l10n: lookupAppLocalizations(_supported(ui)),
+      mediaReady: ref.read(mediaProvider).hasValue,
     );
   }
 

@@ -62,6 +62,14 @@ final dexResultsProvider = Provider<List<PokemonListItem>>((ref) {
   );
   final query = ref.watch(dexQueryProvider).trim();
   if (query.isEmpty) return items;
+  // In a regional Pokédex a number means the number shown in the list.
+  final number = int.tryParse(query.replaceFirst(RegExp(r'^#'), '').trim());
+  if (number != null && ref.watch(selectedPokedexProvider) != null) {
+    return [
+      for (final i in items)
+        if (i.regionalNumber == number) i,
+    ];
+  }
   final byId = {for (final i in items) i.form.id: i};
   return [
     for (final hit in ref.watch(searchIndexProvider).search(query))

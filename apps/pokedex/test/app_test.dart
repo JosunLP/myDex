@@ -500,6 +500,11 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('#060'), findsOneWidget);
+    // Numbers mean the numbers shown in the regional Pokédex.
+    await _search(tester, '74');
+    expect(find.widgetWithText(ListTile, 'Pikachu'), findsOneWidget);
+    await _search(tester, '#025');
+    expect(find.widgetWithText(ListTile, 'Pikachu'), findsNothing);
     await _search(tester, 'Bisasam');
     expect(find.widgetWithText(ListTile, 'Bisasam'), findsNothing);
 
@@ -604,6 +609,7 @@ void main() {
       {'key': 'electric', 'name': 'Elektro', 'color': '#f7d02c'},
     ]);
     expect(members.last['sprite'], 'sprite/eevee?v=scarlet&shiny=1');
+    expect(content['mediaReady'], isTrue);
 
     // Display options end up in the URL.
     await tester.tap(find.text('Spalte'));

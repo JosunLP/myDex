@@ -1252,6 +1252,21 @@ class CatalogBuilder {
   /// Prefixes of island Pokédexes (Alola); their names lose the edition word.
   static const _editionPrefixes = ['original-', 'updated-'];
 
+  /// Edition words in the source names, before or after the island name
+  /// ("Original Melemele", "Mele-Mele original", "Poni Actualizado").
+  static final _editionWords = RegExp(
+    r'(^|\s)(original|updated|mis à jour|actualizado)(?=\s|$)',
+    caseSensitive: false,
+  );
+
+  static String _stripEdition(String name) {
+    final stripped = name
+        .replaceAll(_editionWords, ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    return stripped.isEmpty ? name : stripped;
+  }
+
   /// Regional Pokédexes per version group with their numbers (ADR 0017).
   void _pokedexes() {
     final dexRegion = <int, int?>{};
@@ -1331,9 +1346,7 @@ class CatalogBuilder {
         names = {
           for (final MapEntry(:key, :value)
               in (proseNames[dex] ?? const <String, String>{}).entries)
-            key: value.contains(' ')
-                ? value.substring(value.indexOf(' ') + 1)
-                : value,
+            key: _stripEdition(value),
         };
       } else {
         names = proseNames[dex] ?? const {};

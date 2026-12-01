@@ -47,7 +47,8 @@ class _OverlayPageState extends ConsumerState<OverlayPage> {
     final controller = ref.read(settingsProvider.notifier);
     final status = ref.watch(overlayProvider);
     final teams = ref.watch(teamsProvider).value ?? const [];
-    final shown = overlayTeamOf(teams, settings.overlayTeam);
+    // The automatic choice always follows the latest edited team.
+    final latest = overlayTeamOf(teams, null);
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
 
@@ -136,9 +137,9 @@ class _OverlayPageState extends ConsumerState<OverlayPage> {
                               DropdownMenuItem(
                                 value: null,
                                 child: Text(
-                                  shown == null
+                                  latest == null
                                       ? l10n.overlayTeamLatest
-                                      : '${l10n.overlayTeamLatest} (${shown.name})',
+                                      : '${l10n.overlayTeamLatest} (${latest.name})',
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),

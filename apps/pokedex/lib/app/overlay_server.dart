@@ -23,13 +23,26 @@ class OverlayServer {
 
   HttpServer? _server;
 
+  /// Incremented by every start and stop: a bind that completes after a
+  /// newer start or a stop closes its socket instead of installing it.
+  var _generation = 0;
+
   /// Bound port while running.
   int? get port => _server?.port;
 
   /// Starts on [port] (0 = any free port) and returns the bound port.
   Future<int> start(int port) async {
-    await stop();
+    // Claim the generation before any await, so that a stop() during the
+    // start is noticed.
+    final generation = ++_generation;
+    final previous = _server;
+    _server = null;
+    await previous?.close(force: true);
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
+    if (generation != _generation) {
+      await server.close(force: true);
+      throw StateError('Overlay start was cancelled');
+    }
     server
       ..autoCompress = false
       ..serverHeader = null;
@@ -39,6 +52,7 @@ class OverlayServer {
   }
 
   Future<void> stop() async {
+    _generation++;
     final server = _server;
     _server = null;
     await server?.close(force: true);

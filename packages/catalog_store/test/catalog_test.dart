@@ -541,6 +541,13 @@ void main() {
       expect(name('black', 0), 'Einall');
       expect(name('x', 1), 'Kalos-Küste');
       expect(name('sun', 1), 'Melemele');
+      // The edition word is dropped wherever the language puts it.
+      String island(String version, String lang) =>
+          catalog.pokedexesFor(ctx(version).versionGroupId)[1].name(lang);
+      expect(island('sun', 'fr'), 'Mele-Mele');
+      expect(island('ultra-sun', 'fr'), 'Mele-Mele');
+      expect(island('ultra-moon', 'es'), 'Melemele');
+      expect(island('sun', 'en'), 'Melemele');
     });
 
     test('list follows the regional order and numbers', () {
