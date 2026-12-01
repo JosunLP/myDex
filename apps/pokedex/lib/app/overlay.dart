@@ -175,9 +175,12 @@ class OverlayController extends Notifier<OverlayStatus> {
   Map<String, Object?> _content() {
     final catalog = ref.read(catalogProvider).value?.snapshot;
     final settings = ref.read(settingsProvider);
-    final ui = settings.uiLanguage ?? _systemLanguage();
+    final ui = overlayUiLocale(
+      settings.uiLanguage,
+      WidgetsBinding.instance.platformDispatcher.locales,
+    );
     // Like the app: without a data language, the resolved UI language.
-    final language = settings.dataLanguage ?? _supported(ui).languageCode;
+    final language = settings.dataLanguage ?? ui.languageCode;
     if (catalog == null) {
       return {'team': null, 'members': const <Object?>[], 'revision': '-'};
     }
@@ -188,7 +191,7 @@ class OverlayController extends Notifier<OverlayStatus> {
         settings.overlayTeam,
       ),
       language: language,
-      l10n: lookupAppLocalizations(_supported(ui)),
+      l10n: lookupAppLocalizations(ui),
       mediaReady: ref.read(mediaProvider).hasValue,
     );
   }
@@ -201,24 +204,21 @@ class OverlayController extends Notifier<OverlayStatus> {
         version: version == null ? null : GameVersionId(version),
         shiny: shiny,
       );
+}
 
-  /// First preferred system language, as the app resolves it.
-  static String _systemLanguage() =>
-      WidgetsBinding
-          .instance
-          .platformDispatcher
-          .locales
-          .firstOrNull
-          ?.languageCode ??
-      'en';
-
-  static Locale _supported(String language) {
-    final code = language.split(RegExp('[-_]')).first;
-    return AppLocalizations.supportedLocales.firstWhere(
+/// The UI locale exactly as the app resolves it: the chosen UI language, or
+/// Flutter's resolution of the preferred system locales against the
+/// supported ones (with `ja, de` the app – and so the overlay – is German).
+Locale overlayUiLocale(String? uiLanguage, List<Locale> preferred) {
+  const supported = AppLocalizations.supportedLocales;
+  if (uiLanguage != null) {
+    final code = uiLanguage.split(RegExp('[-_]')).first;
+    return supported.firstWhere(
       (l) => l.languageCode == code,
-      orElse: () => const Locale('en'),
+      orElse: () => supported.first,
     );
   }
+  return basicLocaleListResolution(preferred, supported);
 }
 
 final overlayProvider = NotifierProvider<OverlayController, OverlayStatus>(

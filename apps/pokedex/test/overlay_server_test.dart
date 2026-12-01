@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mydex_app/app/overlay.dart';
 import 'package:mydex_app/app/overlay_server.dart';
@@ -130,6 +131,16 @@ void main() {
     expect(overlayTeamOf(teams, 'c')?.id, 'c');
     expect(overlayTeamOf(teams, 'deleted')?.id, 'b');
     expect(overlayTeamOf(const [], null), isNull);
+  });
+
+  test('overlay language follows the app: Flutter resolution of the list', () {
+    String resolve(String? ui, List<String> preferred) => overlayUiLocale(ui, [
+      for (final l in preferred) Locale(l),
+    ]).languageCode;
+    expect(resolve(null, ['ja', 'de']), 'de');
+    expect(resolve(null, ['fr']), 'fr');
+    expect(resolve('it', ['de']), 'it');
+    expect(resolve(null, ['ja']), resolve(null, ['ja', 'ko']));
   });
 
   test('URL with display options', () {
