@@ -506,4 +506,75 @@ void main() {
       );
     });
   });
+
+  group('Regional Pokédexes (ADR 0017)', () {
+    List<String> ids(GameContext c) => [
+      for (final d in catalog.pokedexesFor(c.versionGroupId)) d.id.value,
+    ];
+
+    test('every game lists its own Pokédexes in order', () {
+      expect(ids(ctx('red')), ['kanto']);
+      expect(ids(ctx('x')), [
+        'kalos-central',
+        'kalos-coastal',
+        'kalos-mountain',
+      ]);
+      expect(ids(ctx('scarlet')), ['paldea', 'kitakami', 'blueberry']);
+      expect(ids(ctx('colosseum')), isEmpty);
+      expect(catalog.pokedexesFor(NationalDex.versionGroupId), isEmpty);
+    });
+
+    test('expansions list their own first and never a later expansion', () {
+      expect(ids(ctx('the-teal-mask-scarlet')), ['kitakami', 'paldea']);
+      expect(ids(ctx('the-indigo-disk-violet')), [
+        'blueberry',
+        'paldea',
+        'kitakami',
+      ]);
+      expect(ids(ctx('the-isle-of-armor-sword')), ['isle-of-armor', 'galar']);
+    });
+
+    test('names are short and localized', () {
+      String name(String version, int i) =>
+          catalog.pokedexesFor(ctx(version).versionGroupId)[i].name('de');
+      expect(name('heartgold', 0), 'Johto');
+      expect(name('black', 0), 'Einall');
+      expect(name('x', 1), 'Kalos-Küste');
+      expect(name('sun', 1), 'Melemele');
+    });
+
+    test('list follows the regional order and numbers', () {
+      final c = ctx('scarlet');
+      final paldea = catalog.pokedexesFor(c.versionGroupId).first;
+      final items = queries.list(c, pokedex: paldea);
+      final defaults = [
+        for (final i in items)
+          if (i.form.isDefault) (i.species.id.value, i.displayNumber),
+      ];
+      expect(defaults.take(4), [
+        ('jigglypuff', 60),
+        ('pichu', 73),
+        ('pikachu', 74),
+        ('raichu', 75),
+      ]);
+      // Venusaur only comes to Scarlet via HOME: in the game, not in Paldea.
+      expect(defaults.map((d) => d.$1), isNot(contains('venusaur')));
+      expect(
+        queries.list(c).map((i) => i.species.id.value),
+        contains('venusaur'),
+      );
+      expect(queries.list(c).first.regionalNumber, isNull);
+    });
+
+    test('regional numbers of a species in a game', () {
+      final numbers = queries.regionalNumbers(
+        const SpeciesId('pikachu'),
+        ctx('x'),
+      );
+      expect(
+        [for (final (d, n) in numbers) (d.id.value, n)],
+        [('kalos-central', 36)],
+      );
+    });
+  });
 }

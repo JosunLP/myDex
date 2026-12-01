@@ -14,5 +14,6 @@ export 'src/move.dart';
 export 'src/nature_item.dart';
 export 'src/pokemon.dart';
 export 'src/pokemon_type.dart';
+export 'src/regional_pokedex.dart';
 export 'src/stats.dart';
 export 'src/team.dart';

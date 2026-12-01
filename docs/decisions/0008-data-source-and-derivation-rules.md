@@ -45,6 +45,10 @@ build. The pipeline is deterministic: same source snapshot → byte-identical pa
 Rules 3–7 have a rules version (`catalogRules` in the pipeline); it is part of the revision and
 the sequence number so that installed apps pick up a re-derived catalog.
 
+## Regional Pokédexes
+- Stored per version group with their numbers and shown as the Dex of a game (ADR 0017).
+  Expansions inherit the Pokédexes of their base game, except those of later expansions.
+
 ## Locations
 - Encounters are grouped per form, version, area, method and conditions: lowest/highest level,
   sum of slot rates (at most 100 %).

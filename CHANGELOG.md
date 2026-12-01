@@ -6,6 +6,22 @@ version; the release workflow takes that section as release notes.
 
 ## [Unreleased]
 
+### Added
+- **Regional Pokédexes:** in a game the Dex now shows the game's own Pokédex with its order and
+  numbers (e.g. Pikachu is #074 in Paldea). Games with several Pokédexes offer them as chips –
+  Central/Coastal/Mountain Kalos, Alola and its islands, Galar with Isle of Armor and Crown
+  Tundra, Paldea with Kitakami and Blueberry, Lumiose City and Hyperspace. "All in game" shows
+  every Pokémon you can have there, including HOME-only ones, as before. The choice is
+  remembered per game; the Pokémon page shows national and regional numbers (ADR 0017).
+- **Stream overlay for OBS** (desktop): More → Stream overlay starts a page that only this
+  computer can reach; add it to OBS as a browser source to show one of your teams live with
+  sprites, levels and types. Edits – also from a phone via sync – appear within a second.
+  Layout, names and more via URL parameters (ADR 0018).
+
+### Changed
+- Catalog schema 6 with regional Pokédexes; the source manifest includes `pokedexes` and
+  `pokedex_prose`.
+
 ## [1.1.0] – 2026-11-26
 
 The International Pokédex and a new look: myDex now opens on every Pokémon with its newest data,

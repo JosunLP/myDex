@@ -2,7 +2,7 @@
 /// the app. Changes bump [catalogSchemaVersion].
 library;
 
-const catalogSchemaVersion = 5;
+const catalogSchemaVersion = 6;
 
 /// Learn method codes in the `learnset` table.
 abstract final class LearnMethodCode {
@@ -85,6 +85,16 @@ const catalogSchemaSql = [
   '''CREATE TABLE coverage(version_group INTEGER PRIMARY KEY, forms_confirmed INTEGER NOT NULL,
     forms_unavailable INTEGER NOT NULL, forms_gaps INTEGER NOT NULL,
     learnset_entries INTEGER NOT NULL, encounter_entries INTEGER NOT NULL)''',
+  // Regional Pokédexes (ADR 0017). `pokedex_version_group` lists the Pokédexes
+  // of a version group in display order; expansions list their own first,
+  // then those of the base game.
+  '''CREATE TABLE pokedex(rid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
+    region INTEGER)''',
+  '''CREATE TABLE pokedex_version_group(version_group INTEGER NOT NULL,
+    pokedex INTEGER NOT NULL, sort INTEGER NOT NULL,
+    PRIMARY KEY(version_group, pokedex)) WITHOUT ROWID''',
+  '''CREATE TABLE pokedex_entry(pokedex INTEGER NOT NULL, species INTEGER NOT NULL,
+    number INTEGER NOT NULL, PRIMARY KEY(pokedex, species)) WITHOUT ROWID''',
   // Full-text index over normalized names (all languages).
   '''CREATE VIRTUAL TABLE search USING fts5(
     text, kind UNINDEXED, ref UNINDEXED,

@@ -244,6 +244,33 @@ class _SnapshotLoader {
         ),
     ];
 
+    final dexNumbers = <int, Map<SpeciesId, int>>{};
+    for (final r in db.select('SELECT * FROM pokedex_entry')) {
+      final species = speciesIds[r['species'] as int];
+      if (species == null) continue;
+      dexNumbers.putIfAbsent(r['pokedex'] as int, () => {})[species] =
+          r['number'] as int;
+    }
+    final dexes = {
+      for (final r in db.select('SELECT rid, id FROM pokedex'))
+        r['rid'] as int: RegionalPokedex(
+          id: PokedexId(r['id'] as String),
+          name: _name('pokedex', r['rid'] as int),
+          numbers: dexNumbers[r['rid'] as int] ?? const {},
+        ),
+    };
+    final pokedexes = <VersionGroupId, List<RegionalPokedex>>{};
+    for (final r in db.select(
+      'SELECT version_group, pokedex FROM pokedex_version_group '
+      'ORDER BY version_group, sort',
+    )) {
+      final group = groupIds[r['version_group'] as int];
+      final dex = dexes[r['pokedex'] as int];
+      if (group != null && dex != null) {
+        pokedexes.putIfAbsent(group, () => []).add(dex);
+      }
+    }
+
     return CatalogSnapshot(
       revision: meta['revision']!,
       schemaVersion: catalogSchemaVersion,
@@ -263,6 +290,9 @@ class _SnapshotLoader {
       regionNames: regionNames,
       natures: natures,
       items: items,
+      pokedexes: {
+        for (final e in pokedexes.entries) e.key: List.unmodifiable(e.value),
+      },
       evolutions: evolutions,
     );
   }

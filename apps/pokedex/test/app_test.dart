@@ -11,6 +11,8 @@ import 'package:mydex_app/app/app.dart';
 import 'package:mydex_app/app/backup_files.dart';
 import 'package:mydex_app/app/catalog_loader.dart';
 import 'package:mydex_app/app/catalog_update.dart';
+import 'package:mydex_app/app/overlay.dart';
+import 'package:mydex_app/app/overlay_server.dart';
 import 'package:mydex_app/app/providers.dart';
 import 'package:mydex_app/app/router.dart';
 import 'package:mydex_app/app/settings.dart';
@@ -167,6 +169,23 @@ class _FakeSpeaker implements Speaker {
     _running = null;
     if (running != null && !running.isCompleted) running.complete();
   }
+}
+
+/// Records the overlay server instead of opening a socket.
+class _FakeOverlayServer extends OverlayServer {
+  _FakeOverlayServer({required super.content, required super.sprite});
+
+  int? started;
+  var stopped = false;
+
+  @override
+  int? get port => started;
+
+  @override
+  Future<int> start(int port) async => started = port;
+
+  @override
+  Future<void> stop() async => stopped = true;
 }
 
 class _MemoryFiles implements BackupFiles {
@@ -465,6 +484,152 @@ void main() {
       );
     },
   );
+
+  testWidgets('regional Pokédex: own order and numbers, all in game', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(500, 1600));
+    await _selectGame(tester, 'Karmesin');
+    for (final dex in ['Paldea', 'Kitakami', 'Blaubeer-Akademie']) {
+      expect(find.widgetWithText(ChoiceChip, dex), findsOneWidget);
+    }
+    // Paldea is preselected: regional order and three-digit numbers.
+    final rows = find.byType(ListTile);
+    expect(
+      find.descendant(of: rows.first, matching: find.text('Pummeluff')),
+      findsOneWidget,
+    );
+    expect(find.text('#060'), findsOneWidget);
+    await _search(tester, 'Bisasam');
+    expect(find.widgetWithText(ListTile, 'Bisasam'), findsNothing);
+
+    // Blueberry has Bulbasaur under its own number.
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Blaubeer-Akademie'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'Bisasam'), findsOneWidget);
+    expect(find.text('#164'), findsOneWidget);
+
+    // Every Pokémon of the game, by national number; the choice is kept.
+    await tester.ensureVisible(
+      find.widgetWithText(ChoiceChip, 'Alle im Spiel'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Alle im Spiel'));
+    await tester.pumpAndSettle();
+    expect(find.text('#0001'), findsOneWidget);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).first),
+    );
+    expect(
+      container.read(settingsProvider).dexScopes['scarlet'],
+      AppSettings.allPokemonScope,
+    );
+
+    // The detail page names the regional numbers of the game.
+    await _search(tester, 'Pikachu');
+    await tester.tap(find.widgetWithText(ListTile, 'Pikachu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Paldea #074'), findsOneWidget);
+  });
+
+  testWidgets('games without a regional Pokédex show no selector', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(500, 1200));
+    expect(find.byType(ChoiceChip), findsNothing, reason: 'International');
+    await _selectGame(tester, 'Colosseum');
+    expect(find.byType(ChoiceChip), findsNothing);
+  });
+
+  testWidgets('stream overlay: switch on, URL, live team content', (
+    tester,
+  ) async {
+    final servers = <_FakeOverlayServer>[];
+    final h = await _pump(
+      tester,
+      const Size(500, 1600),
+      overrides: [
+        overlaySupportedProvider.overrideWithValue(true),
+        overlayServerFactoryProvider.overrideWithValue(
+          (content, sprite) =>
+              _FakeOverlayServer(content: content, sprite: sprite)
+                ..let(servers.add),
+        ),
+      ],
+    );
+    await h.teams.save(
+      Team(
+        id: 'stream',
+        name: 'Stream-Team',
+        version: const GameVersionId('scarlet'),
+        members: const [
+          TeamMember(form: FormId('pikachu'), nickname: 'Blitz', level: 42),
+          TeamMember(form: FormId('eevee'), shiny: true),
+        ],
+        updatedAt: DateTime(2026, 12, 1),
+      ),
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).first),
+    );
+    container.invalidate(teamsProvider);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Mehr').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Stream-Overlay (OBS)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Stream-Overlay (OBS)'));
+    await tester.pumpAndSettle();
+    expect(servers, isEmpty, reason: 'off by default');
+
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Overlay-Server'));
+    await tester.pumpAndSettle();
+    expect(servers.single.started, AppSettings.defaultOverlayPort);
+    expect(find.text('Läuft auf Port 47474'), findsOneWidget);
+    expect(find.text('http://127.0.0.1:47474/'), findsOneWidget);
+    expect(container.read(settingsProvider).overlayEnabled, isTrue);
+
+    // The page shows the latest team with nickname, level and types.
+    final content = servers.single.content();
+    expect(content['team'], 'Stream-Team');
+    expect(content['partySize'], 6);
+    final members = (content['members']! as List).cast<Map<String, Object?>>();
+    expect(members.map((m) => m['name']), ['Blitz', 'Evoli']);
+    expect(members.first['levelLabel'], 'Lv. 42');
+    expect(members.first['types'], [
+      {'key': 'electric', 'name': 'Elektro', 'color': '#f7d02c'},
+    ]);
+    expect(members.last['sprite'], 'sprite/eevee?v=scarlet&shiny=1');
+
+    // Display options end up in the URL.
+    await tester.tap(find.text('Spalte'));
+    await tester.pumpAndSettle();
+    expect(find.text('http://127.0.0.1:47474/?layout=column'), findsOneWidget);
+
+    // A changed team shows up on the next request, with a new revision.
+    final before = content['revision'];
+    await container
+        .read(teamsProvider.notifier)
+        .save(
+          (await h.teams.loadAll()).single.copyWith(
+            members: const [TeamMember(form: FormId('pikachu'))],
+            updatedAt: DateTime(2026, 12, 2),
+          ),
+        );
+    final after = servers.single.content();
+    expect((after['members']! as List).length, 1);
+    expect(after['revision'], isNot(before));
+
+    // Switching off stops the server.
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Overlay-Server'));
+    await tester.pumpAndSettle();
+    expect(servers.single.stopped, isTrue);
+    expect(find.text('Aus'), findsOneWidget);
+  });
 
   testWidgets('create a team, add Pokémon, validate and analyse', (
     tester,
@@ -1593,4 +1758,11 @@ void main() {
       expect(find.textContaining('ist aktuell'), findsOneWidget);
     },
   );
+}
+
+extension<T> on T {
+  T let(void Function(T) f) {
+    f(this);
+    return this;
+  }
 }

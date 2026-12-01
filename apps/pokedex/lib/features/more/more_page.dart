@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/overlay.dart';
 import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../app/version.dart';
@@ -203,6 +204,17 @@ class MorePage extends ConsumerWidget {
                     group(l10n.backupTitle, const [BackupSection()]),
                     if (ref.watch(syncSupportedProvider))
                       group(l10n.syncTitle, const [_SyncTile()]),
+                    if (ref.watch(overlaySupportedProvider))
+                      group(l10n.overlayGroup, [
+                        link(
+                          Icons.cast_connected_outlined,
+                          l10n.overlayTitle,
+                          settings.overlayEnabled
+                              ? l10n.overlayOn
+                              : l10n.overlaySubtitle,
+                          () => context.go('/more/overlay'),
+                        ),
+                      ]),
                     group(l10n.aboutData, [
                       link(
                         Icons.help_outline,

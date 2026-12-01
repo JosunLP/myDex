@@ -8,6 +8,7 @@ import 'package:mydex_application/mydex_application.dart';
 import '../brand/brand_mark.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'motion.dart';
+import 'overlay.dart';
 import 'providers.dart';
 import 'router.dart';
 import 'settings.dart';
@@ -39,6 +40,10 @@ class _MyDexAppState extends ConsumerState<MyDexApp> {
     );
     // Keeps sync active (automatically after changes and at startup).
     if (ref.watch(syncSupportedProvider)) ref.listen(syncProvider, (_, _) {});
+    // Keeps the stream overlay running while it is switched on (ADR 0018).
+    if (ref.watch(overlaySupportedProvider)) {
+      ref.listen(overlayProvider, (_, _) {});
+    }
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,

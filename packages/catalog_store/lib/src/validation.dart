@@ -28,6 +28,14 @@ List<String> validateCatalog(CatalogSnapshot c) {
       p.add('Version ${v.id.value}: unknown version group');
     }
   }
+  for (final MapEntry(key: group, value: dexes) in c.pokedexes.entries) {
+    if (!c.versionGroups.containsKey(group)) {
+      p.add('Pokédexes of unknown version group ${group.value}');
+    }
+    for (final dex in dexes) {
+      if (dex.name.values.isEmpty) p.add('Pokédex ${dex.id.value}: no name');
+    }
+  }
   for (final f in c.forms.values) {
     if (!c.species.containsKey(f.speciesId)) {
       p.add('Form ${f.id.value}: unknown species ${f.speciesId.value}');

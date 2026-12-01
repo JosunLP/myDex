@@ -220,6 +220,26 @@ class SettingsController extends Notifier<AppSettings> {
   void setDexLayout(DexLayout layout) =>
       _update(state.copyWith(dexLayout: layout));
 
+  /// Shows a regional Pokédex of [game], or every Pokémon of the game when
+  /// [pokedex] is `null` (ADR 0017).
+  void setDexScope(GameVersionId game, PokedexId? pokedex) => _update(
+    state.copyWith(
+      dexScopes: {
+        ...state.dexScopes,
+        game.value: pokedex?.value ?? AppSettings.allPokemonScope,
+      },
+    ),
+  );
+
+  void setOverlayEnabled(bool value) =>
+      _update(state.copyWith(overlayEnabled: value));
+
+  void setOverlayPort(int port) => _update(state.copyWith(overlayPort: port));
+
+  /// `null` = follow the most recently edited team.
+  void setOverlayTeam(String? teamId) =>
+      _update(state.copyWith(overlayTeam: () => teamId));
+
   void setDataLanguage(String? language) =>
       _update(state.copyWith(dataLanguage: () => language));
 
@@ -244,6 +264,26 @@ final gameContextProvider = Provider<GameContext>((ref) {
   }
   // No game chosen (or one that no longer exists): International Pokédex.
   return catalog.defaultContext;
+});
+
+/// Regional Pokédexes of the selected game (ADR 0017); empty for the
+/// International Pokédex and for games without one.
+final regionalPokedexesProvider = Provider<List<RegionalPokedex>>((ref) {
+  final ctx = ref.watch(gameContextProvider);
+  return ref.watch(readyCatalogProvider).pokedexesFor(ctx.versionGroupId);
+});
+
+/// The Pokédex the Dex list shows: a regional one, or `null` for every
+/// Pokémon of the game. Defaults to the game's first regional Pokédex.
+final selectedPokedexProvider = Provider<RegionalPokedex?>((ref) {
+  final dexes = ref.watch(regionalPokedexesProvider);
+  if (dexes.isEmpty) return null;
+  final ctx = ref.watch(gameContextProvider);
+  final chosen = ref.watch(
+    settingsProvider.select((s) => s.dexScopes[ctx.versionId.value]),
+  );
+  if (chosen == AppSettings.allPokemonScope) return null;
+  return dexes.where((d) => d.id.value == chosen).firstOrNull ?? dexes.first;
 });
 
 /// Whether the International Pokédex is selected.

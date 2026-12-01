@@ -206,6 +206,7 @@ class CatalogBuilder {
       _moveProfiles();
       _machines();
       _evolutions();
+      _pokedexes();
       _coverage();
       _searchIndex();
       _db.execute('COMMIT');
@@ -1226,6 +1227,168 @@ class CatalogBuilder {
     });
     for (final r in rows) {
       _insert('evolution', [r.$1, r.$2, r.$3, r.$4]);
+    }
+  }
+
+  /// Regional Pokédexes that only differ from their region by edition
+  /// ("Original", "Updated", "Extended", "Let's Go"). Within one game there is
+  /// only one of them, so they take the region's name, which the source has
+  /// in every language.
+  static const _regionNamedDexes = {
+    'kanto',
+    'letsgo-kanto',
+    'original-johto',
+    'updated-johto',
+    'hoenn',
+    'updated-hoenn',
+    'original-sinnoh',
+    'extended-sinnoh',
+    'original-unova',
+    'updated-unova',
+    'original-alola',
+    'updated-alola',
+  };
+
+  /// Prefixes of island Pokédexes (Alola); their names lose the edition word.
+  static const _editionPrefixes = ['original-', 'updated-'];
+
+  /// Regional Pokédexes per version group with their numbers (ADR 0017).
+  void _pokedexes() {
+    final dexRegion = <int, int?>{};
+    final dexIdent = <int, String>{};
+    for (final r in t['pokedexes']) {
+      dexRegion[r.integer('id')] = r.optInt('region_id');
+      dexIdent[r.integer('id')] = r['identifier']!;
+    }
+    final ownDexes = <int, List<int>>{}; // VG → dexes in the source
+    for (final r in t['pokedex_version_groups']) {
+      final dex = r.integer('pokedex_id');
+      // The national Pokédex is the International Pokédex of the app.
+      if (dexIdent[dex] == 'national') continue;
+      ownDexes.putIfAbsent(r.integer('version_group_id'), () => []).add(dex);
+    }
+    final ridOf = {for (final g in _groups.values) g.id: g.rid};
+    final used = <int>{};
+    final groupRows = <(int, int, int)>[];
+    for (final g
+        in _groups.values.toList()
+          ..sort((a, b) => a.order.compareTo(b.order))) {
+      final base = ridOf[_expansionBase[g.id]];
+      // An expansion inherits the base game's Pokédexes, except those of
+      // later expansions (the Teal Mask has no Blueberry Pokédex).
+      final later = {
+        for (final other in _groups.values)
+          if (_expansionBase[other.id] != null &&
+              ridOf[_expansionBase[other.id]] == base &&
+              other.order > g.order)
+            ...?ownDexes[other.rid],
+      };
+      final list = <int>[
+        ...[...?ownDexes[g.rid]]..sort(),
+        if (base != null)
+          ...[
+            for (final d in ownDexes[base] ?? const <int>[])
+              if (!later.contains(d)) d,
+          ]..sort(),
+      ];
+      var sort = 0;
+      for (final dex in {...list}) {
+        groupRows.add((g.rid, dex, sort++));
+        used.add(dex);
+      }
+    }
+    for (final dex in used.toList()..sort()) {
+      _insert('pokedex', [dex, dexIdent[dex], dexRegion[dex]]);
+    }
+    for (final r in groupRows) {
+      _insert('pokedex_version_group', [r.$1, r.$2, r.$3]);
+    }
+
+    // Names: region name, island name without edition word, or the source.
+    final regionNames = <int, Map<String, String>>{};
+    for (final r in t['region_names']) {
+      final lang = languageCodes[r.integer('local_language_id')];
+      if (lang != null) {
+        regionNames.putIfAbsent(r.integer('region_id'), () => {})[lang] =
+            r['name']!;
+      }
+    }
+    final proseNames = <int, Map<String, String>>{};
+    for (final r in t['pokedex_prose']) {
+      final lang = languageCodes[r.integer('local_language_id')];
+      final name = r['name'] ?? '';
+      if (lang != null && name.isNotEmpty) {
+        proseNames.putIfAbsent(r.integer('pokedex_id'), () => {})[lang] = name;
+      }
+    }
+    for (final dex in used.toList()..sort()) {
+      final ident = dexIdent[dex]!;
+      final region = dexRegion[dex];
+      final Map<String, String> names;
+      if (_regionNamedDexes.contains(ident) && region != null) {
+        names = regionNames[region] ?? const {};
+      } else if (_editionPrefixes.any(ident.startsWith)) {
+        names = {
+          for (final MapEntry(:key, :value)
+              in (proseNames[dex] ?? const <String, String>{}).entries)
+            key: value.contains(' ')
+                ? value.substring(value.indexOf(' ') + 1)
+                : value,
+        };
+      } else {
+        names = proseNames[dex] ?? const {};
+      }
+      if (names.isEmpty) report.problems.add('Pokédex $ident has no name');
+      for (final lang in languageCodes.values) {
+        final text = names[lang];
+        if (text != null) _insert('name', ['pokedex', dex, lang, text]);
+      }
+    }
+
+    final entries =
+        [
+          for (final r in t['pokemon_dex_numbers'])
+            if (used.contains(r.integer('pokedex_id')) &&
+                _speciesIncluded(r.integer('species_id')))
+              (
+                r.integer('pokedex_id'),
+                r.integer('species_id'),
+                r.integer('pokedex_number'),
+              ),
+        ]..sort((a, b) {
+          final d = a.$1.compareTo(b.$1);
+          return d != 0 ? d : a.$2.compareTo(b.$2);
+        });
+    final stmt = _db.prepare('INSERT INTO pokedex_entry VALUES (?, ?, ?)');
+    for (final e in entries) {
+      stmt.execute([e.$1, e.$2, e.$3]);
+    }
+    stmt.close();
+    report.counts['Regional Pokédexes'] = used.length;
+
+    // A species of a regional Pokédex must exist in the game (ADR 0008).
+    final formsOf = <int, List<int>>{};
+    for (final MapEntry(key: form, value: species) in _formSpecies.entries) {
+      formsOf.putIfAbsent(species, () => []).add(form);
+    }
+    final speciesOfDex = <int, List<int>>{};
+    for (final e in entries) {
+      speciesOfDex.putIfAbsent(e.$1, () => []).add(e.$2);
+    }
+    for (final (group, dex, _) in groupRows) {
+      for (final species in speciesOfDex[dex] ?? const <int>[]) {
+        final present = (formsOf[species] ?? const <int>[]).any((f) {
+          final a = _availability[(f, group)];
+          return a != DataAvailability.confirmedUnavailable &&
+              a != DataAvailability.notApplicable;
+        });
+        if (!present) {
+          report.warn(
+            'Species ${_speciesIdent[species]} in Pokédex ${dexIdent[dex]} '
+            'has no form in ${_groups[group]!.id}',
+          );
+        }
+      }
     }
   }
 

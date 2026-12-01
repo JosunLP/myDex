@@ -83,14 +83,22 @@ class DexThumb extends ConsumerWidget {
   }
 }
 
-/// National number in the style of a small digital display.
+/// Dex number in the style of a small digital display: national numbers
+/// with four digits, regional ones (ADR 0017) with three.
 class DexNumber extends StatelessWidget {
-  const DexNumber(this.number, {super.key, this.dense = false});
+  const DexNumber(
+    this.number, {
+    super.key,
+    this.dense = false,
+    this.regional = false,
+  });
 
   final int number;
   final bool dense;
+  final bool regional;
 
-  static String format(int number) => '#${number.toString().padLeft(4, '0')}';
+  static String format(int number, {bool regional = false}) =>
+      '#${number.toString().padLeft(regional ? 3 : 4, '0')}';
 
   @override
   Widget build(BuildContext context) => Container(
@@ -103,7 +111,7 @@ class DexNumber extends StatelessWidget {
       borderRadius: BorderRadius.circular(dense ? 6 : 8),
     ),
     child: Text(
-      format(number),
+      format(number, regional: regional),
       style: TextStyle(
         color: DexColors.display,
         fontFamily: AppFonts.mono,
