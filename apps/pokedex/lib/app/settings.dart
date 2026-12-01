@@ -14,8 +14,18 @@ class AppSettings {
     this.reduceMotion = false,
     this.recentGames = const [],
     this.dexLayout = DexLayout.list,
+    this.dexScopes = const {},
+    this.overlayEnabled = false,
+    this.overlayPort = defaultOverlayPort,
+    this.overlayTeam,
     this.schema = currentSchema,
   });
+
+  /// Default port of the stream overlay (ADR 0018).
+  static const defaultOverlayPort = 47474;
+
+  /// Value of [dexScopes] for "every Pokémon of the game".
+  static const allPokemonScope = '*';
 
   factory AppSettings.fromJson(Map<String, Object?> j) => AppSettings(
     themeMode: ThemeMode.values.firstWhere(
@@ -34,6 +44,17 @@ class AppSettings {
       (l) => l.name == j['dexLayout'],
       orElse: () => DexLayout.list,
     ),
+    dexScopes: {
+      for (final MapEntry(:key, :value)
+          in ((j['dexScopes'] as Map<String, Object?>?) ?? const {}).entries)
+        if (value is String) key: value,
+    },
+    overlayEnabled: (j['overlayEnabled'] as bool?) ?? false,
+    overlayPort: switch (j['overlayPort']) {
+      final int p when p > 0 && p < 65536 => p,
+      _ => defaultOverlayPort,
+    },
+    overlayTeam: j['overlayTeam'] as String?,
     // 1.0 wrote no schema.
     schema: (j['schema'] as int?) ?? 1,
   );
@@ -64,6 +85,18 @@ class AppSettings {
 
   final DexLayout dexLayout;
 
+  /// Shown Pokédex per game version (ADR 0017): a regional Pokédex ID or
+  /// [allPokemonScope]. Games without an entry show their first regional
+  /// Pokédex.
+  final Map<String, String> dexScopes;
+
+  /// Local stream overlay for OBS on computers (ADR 0018); off by default.
+  final bool overlayEnabled;
+  final int overlayPort;
+
+  /// Team shown in the overlay; `null` = the most recently edited team.
+  final String? overlayTeam;
+
   /// See [currentSchema].
   final int schema;
 
@@ -75,6 +108,10 @@ class AppSettings {
     bool? reduceMotion,
     List<String>? recentGames,
     DexLayout? dexLayout,
+    Map<String, String>? dexScopes,
+    bool? overlayEnabled,
+    int? overlayPort,
+    String? Function()? overlayTeam,
     int? schema,
   }) => AppSettings(
     themeMode: themeMode ?? this.themeMode,
@@ -84,6 +121,10 @@ class AppSettings {
     reduceMotion: reduceMotion ?? this.reduceMotion,
     recentGames: recentGames ?? this.recentGames,
     dexLayout: dexLayout ?? this.dexLayout,
+    dexScopes: dexScopes ?? this.dexScopes,
+    overlayEnabled: overlayEnabled ?? this.overlayEnabled,
+    overlayPort: overlayPort ?? this.overlayPort,
+    overlayTeam: overlayTeam == null ? this.overlayTeam : overlayTeam(),
     schema: schema ?? this.schema,
   );
 
@@ -95,6 +136,10 @@ class AppSettings {
     if (reduceMotion) 'reduceMotion': true,
     if (recentGames.isNotEmpty) 'recentGames': recentGames,
     if (dexLayout != DexLayout.list) 'dexLayout': dexLayout.name,
+    if (dexScopes.isNotEmpty) 'dexScopes': dexScopes,
+    if (overlayEnabled) 'overlayEnabled': true,
+    if (overlayPort != defaultOverlayPort) 'overlayPort': overlayPort,
+    if (overlayTeam != null) 'overlayTeam': overlayTeam,
     // The instance's own schema: unmigrated settings stay recognisable.
     'schema': schema,
   };

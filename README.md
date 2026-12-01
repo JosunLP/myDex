@@ -108,6 +108,12 @@ Phase 6 – Experience and brand (done):
 - [x] Own logo and app icons on all platforms (adaptive and themed on Android), branded splash
       screens, platform metadata (AppStream, .desktop, Windows version info, macOS bundle)
 
+Phase 7 – Regional Pokédexes and streaming (done):
+
+- [x] Regional Pokédexes per game with their order and numbers, several per game where the
+      game has them, plus "all in game" (ADR 0017)
+- [x] Stream overlay for OBS on computers: a local page with a team, live (ADR 0018)
+
 ## Structure
 
 ```text

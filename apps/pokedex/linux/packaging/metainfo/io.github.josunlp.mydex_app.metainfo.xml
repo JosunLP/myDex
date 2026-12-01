@@ -43,6 +43,15 @@
     <display_length compare="ge">360</display_length>
   </requires>
   <releases>
+    <release version="1.2.0" date="2026-12-01">
+      <description>
+        <p>
+          Regional Pokédexes: in a game the Dex shows the game's own Pokédex with its order and
+          numbers, with all of its Pokédexes to choose from. On computers, a stream overlay shows
+          one of your teams live in OBS.
+        </p>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-11-26">
       <description>
         <p>

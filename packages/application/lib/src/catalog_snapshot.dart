@@ -25,6 +25,7 @@ class CatalogSnapshot {
     this.regionNames = const {},
     this.natures = const {},
     this.items = const {},
+    this.pokedexes = const {},
     required this.evolutions,
   }) : rulesets = {for (final r in rulesets) r.id: r},
        versionGroups = {for (final g in versionGroups) g.id: g},
@@ -83,6 +84,14 @@ class CatalogSnapshot {
   final Map<NatureId, Nature> natures;
   final Map<ItemId, ItemInfo> items;
   final List<EvolutionEdge> evolutions;
+
+  /// Regional Pokédexes per version group in display order (ADR 0017).
+  final Map<VersionGroupId, List<RegionalPokedex>> pokedexes;
+
+  /// Regional Pokédexes of a game; empty for games without one (Colosseum,
+  /// XD) and for the International Pokédex.
+  List<RegionalPokedex> pokedexesFor(VersionGroupId group) =>
+      pokedexes[group] ?? const [];
 
   /// The International Pokédex derived from this catalog (ADR 0016).
   late final NationalDex national = NationalDex.derive(this);

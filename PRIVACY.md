@@ -20,12 +20,16 @@ Only when you trigger it yourself:
   permission.
 - **Catalog updates (optional):** editions with sync can download a signed catalog update from
   the same server. Only the request itself is visible to the server.
+- **Stream overlay (optional, computers only):** when you switch it on, the app serves a page
+  with the chosen team on `127.0.0.1`. Only programs on the same computer (such as OBS) can
+  reach it; nothing is sent anywhere.
 - **Read-aloud:** uses your device's text-to-speech. Whether it sends text to third parties
   depends on the installed engine (RHVoice and eSpeak NG work locally).
 
 ## Permissions
 - Android “myDex”: none. Android “myDex Sync”: internet only.
-- macOS: network access (only for the optional sync), user-selected files.
+- macOS: network access (only for the optional sync), a local server (only for the optional
+  stream overlay on `127.0.0.1`), user-selected files.
 
 ## Deletion
 Uninstalling the app or clearing its data removes everything from the device.

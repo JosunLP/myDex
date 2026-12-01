@@ -12,6 +12,7 @@ class HelpPage extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final topics = [
       (Icons.sports_esports_outlined, l10n.helpGameTitle, l10n.helpGameBody),
+      (Icons.format_list_numbered, l10n.helpPokedexTitle, l10n.helpPokedexBody),
       (Icons.rule, l10n.helpAvailabilityTitle, l10n.helpAvailabilityBody),
       (Icons.search, l10n.helpSearchTitle, l10n.helpSearchBody),
       (Icons.place_outlined, l10n.helpLocationsTitle, l10n.helpLocationsBody),
@@ -21,6 +22,11 @@ class HelpPage extends StatelessWidget {
         l10n.helpCollectionBody,
       ),
       (Icons.groups_outlined, l10n.helpTeamsTitle, l10n.helpTeamsBody),
+      (
+        Icons.cast_connected_outlined,
+        l10n.helpOverlayTitle,
+        l10n.helpOverlayBody,
+      ),
       (Icons.volume_up_outlined, l10n.helpSpeechTitle, l10n.helpSpeechBody),
       (Icons.save_alt, l10n.helpBackupTitle, l10n.helpBackupBody),
       (Icons.cloud_sync_outlined, l10n.helpSyncTitle, l10n.helpSyncBody),

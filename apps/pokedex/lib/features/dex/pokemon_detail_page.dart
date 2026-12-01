@@ -328,7 +328,13 @@ class _Header extends ConsumerWidget {
             Row(
               children: [
                 DexNumber(d.species.nationalNumber),
-                const Spacer(),
+                const SizedBox(width: Space.s),
+                Expanded(
+                  child: _RegionalNumbers(
+                    species: d.species.id,
+                    context: d.context,
+                  ),
+                ),
                 if (!standalone) _NeighbourButtons(current: d.form.id),
               ],
             ),
@@ -498,4 +504,42 @@ class DetailPager extends InheritedWidget {
 
   @override
   bool updateShouldNotify(DetailPager old) => false;
+}
+
+/// Numbers of a species in the regional Pokédexes of the game (ADR 0017),
+/// e.g. "Paldea #074".
+class _RegionalNumbers extends ConsumerWidget {
+  const _RegionalNumbers({required this.species, required this.context});
+
+  final SpeciesId species;
+  final GameContext context;
+
+  @override
+  Widget build(BuildContext buildContext, WidgetRef ref) {
+    final numbers = ref
+        .watch(queriesProvider)
+        .regionalNumbers(species, context);
+    if (numbers.isEmpty) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(buildContext);
+    final lang = dataLanguageOf(buildContext, ref);
+    final style = Theme.of(buildContext).textTheme.labelMedium?.copyWith(
+      fontWeight: FontWeight.w700,
+      fontFeatures: tabularFigures,
+    );
+    return Wrap(
+      spacing: Space.s,
+      runSpacing: Space.xs,
+      children: [
+        for (final (dex, number) in numbers)
+          Semantics(
+            label: l10n.regionalNumber(dex.name(lang), number),
+            excludeSemantics: true,
+            child: Text(
+              '${dex.name(lang)} ${DexNumber.format(number, regional: true)}',
+              style: style,
+            ),
+          ),
+      ],
+    );
+  }
 }

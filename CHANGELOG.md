@@ -6,6 +6,40 @@ version; the release workflow takes that section as release notes.
 
 ## [Unreleased]
 
+## [1.2.0] – 2026-12-01
+
+Every game now has its own Pokédex: the Dex follows the game's regional order and numbers, and
+games with several Pokédexes let you switch between them. For streamers, the desktop app can
+show one of your teams live in OBS.
+
+Upgrade notes:
+- In a game the Dex now opens on its first regional Pokédex. The previous list with every
+  Pokémon of the game (including HOME-only ones) is the chip "All in game"; your choice is
+  remembered per game. The International Pokédex is unchanged.
+- The bundled catalog moves to schema 6 and replaces the old one on first start. Signed catalog
+  updates from your own sync server are now built for 1.2; apps up to 1.1 report them as
+  incompatible and keep their catalog – update all devices that use catalog updates.
+- Collection, teams, filter presets, settings and backups of 1.1 carry over unchanged; the new
+  settings (shown Pokédex per game, overlay) are ignored by older versions.
+- The stream overlay is off until you switch it on. On macOS the app may now open a local
+  server (`com.apple.security.network.server`), used only by the overlay on `127.0.0.1`.
+
+### Added
+- **Regional Pokédexes:** in a game the Dex now shows the game's own Pokédex with its order and
+  numbers (e.g. Pikachu is #074 in Paldea). Games with several Pokédexes offer them as chips –
+  Central/Coastal/Mountain Kalos, Alola and its islands, Galar with Isle of Armor and Crown
+  Tundra, Paldea with Kitakami and Blueberry, Lumiose City and Hyperspace. "All in game" shows
+  every Pokémon you can have there, including HOME-only ones, as before. The choice is
+  remembered per game; the Pokémon page shows national and regional numbers (ADR 0017).
+- **Stream overlay for OBS** (desktop): More → Stream overlay starts a page that only this
+  computer can reach; add it to OBS as a browser source to show one of your teams live with
+  sprites, levels and types. Edits – also from a phone via sync – appear within a second.
+  Layout, names and more via URL parameters (ADR 0018).
+
+### Changed
+- Catalog schema 6 with regional Pokédexes; the source manifest includes `pokedexes` and
+  `pokedex_prose`.
+
 ## [1.1.0] – 2026-11-26
 
 The International Pokédex and a new look: myDex now opens on every Pokémon with its newest data,

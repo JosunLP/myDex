@@ -9,11 +9,18 @@ class PokemonListItem {
     required this.form,
     required this.species,
     required this.profile,
+    this.regionalNumber,
   });
 
   final PokemonForm form;
   final Species species;
   final FormGameProfile profile;
+
+  /// Number in the regional Pokédex the list was built for (ADR 0017).
+  final int? regionalNumber;
+
+  /// The number to show: regional in a regional Pokédex, otherwise national.
+  int get displayNumber => regionalNumber ?? species.nationalNumber;
 }
 
 @immutable
@@ -66,25 +73,36 @@ class PokemonQueries {
 
   /// Forms, sorted by national number (default form first).
   /// Forms confirmed not to exist are hidden, data gaps are not.
+  ///
+  /// With a regional [pokedex] (ADR 0017) only its species are listed, sorted
+  /// and numbered as in that Pokédex. Its species are part of the game, so
+  /// they are listed even where a form is still a data gap.
   List<PokemonListItem> list(
     GameContext ctx, {
     bool includeUnavailable = false,
+    RegionalPokedex? pokedex,
   }) {
     final items = <PokemonListItem>[
       for (final form in catalog.forms.values)
-        if (includeUnavailable ||
-            !_excluded(
-              catalog.profileOf(form, ctx.versionGroupId).availability,
-            ))
+        if ((pokedex == null || pokedex.contains(form.speciesId)) &&
+            (includeUnavailable ||
+                !_excluded(
+                  catalog.profileOf(form, ctx.versionGroupId).availability,
+                )))
           PokemonListItem(
             form: form,
             species: catalog.species[form.speciesId]!,
             profile: catalog.profileOf(form, ctx.versionGroupId),
+            regionalNumber: pokedex?.numberOf(form.speciesId),
           ),
     ];
     items.sort((a, b) {
-      final n = a.species.nationalNumber.compareTo(b.species.nationalNumber);
+      final n = a.displayNumber.compareTo(b.displayNumber);
       if (n != 0) return n;
+      // Same regional number for different species cannot happen; keep the
+      // national order as a stable tie-breaker anyway.
+      final s = a.species.nationalNumber.compareTo(b.species.nationalNumber);
+      if (s != 0) return s;
       if (a.form.isDefault != b.form.isDefault) {
         return a.form.isDefault ? -1 : 1;
       }
@@ -92,6 +110,16 @@ class PokemonQueries {
     });
     return items;
   }
+
+  /// Regional numbers of a species in the Pokédexes of a game, in the order
+  /// of the game's Pokédexes.
+  List<(RegionalPokedex, int)> regionalNumbers(
+    SpeciesId species,
+    GameContext ctx,
+  ) => [
+    for (final dex in catalog.pokedexesFor(ctx.versionGroupId))
+      if (dex.numberOf(species) case final n?) (dex, n),
+  ];
 
   static bool _excluded(DataAvailability a) =>
       a == DataAvailability.confirmedUnavailable ||

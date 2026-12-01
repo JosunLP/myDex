@@ -3,7 +3,7 @@
 For the first release see `first-release.md` (step by step).
 
 For the release being prepared see the checklist `X.Y.Z.md` in this folder (currently
-`1.1.0.md`).
+`1.2.0.md`).
 
 ## Process
 1. `main` is green (CI including the APK permission check and accessibility tests).

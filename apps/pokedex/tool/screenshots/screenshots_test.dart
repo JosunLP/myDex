@@ -276,5 +276,17 @@ void main() {
       );
       await _shot(tester, 'phone-game-acquisition-$suffix');
     });
+
+    testWidgets('regional Pokédex $suffix', (tester) async {
+      await _pump(
+        tester,
+        phone,
+        b,
+        settings: const AppSettings(gameVersion: 'scarlet'),
+      );
+      await _shot(tester, 'phone-regional-dex-$suffix');
+      await _open(tester, 'Pikachu', 'Pikachu');
+      await _shot(tester, 'phone-regional-detail-$suffix');
+    });
   }
 }

@@ -1172,5 +1172,85 @@
         "type": "String"
       }
     }
-  }
+  },
+  "pokedexSelectorLabel": "Pokédex of the game",
+  "pokedexSize": "{count, plural, =1{1 Pokémon} other{{count} Pokémon}} in this Pokédex",
+  "@pokedexSize": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pokedexAllInGame": "All in game",
+  "pokedexAllInGameHint": "Every Pokémon in the game, including those only obtainable by trade or transfer, by national number",
+  "regionalNumber": "Number {number} in the {pokedex} Pokédex",
+  "@regionalNumber": {
+    "placeholders": {
+      "pokedex": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "overlayGroup": "Streaming",
+  "overlayTitle": "Stream overlay (OBS)",
+  "overlaySubtitle": "Show a team live in OBS",
+  "overlayOn": "On – your team is shown live",
+  "overlayIntro": "Shows a team of yours as a browser source in OBS or another streaming app. The page only runs on this computer (127.0.0.1) and updates within a second when the team changes – also when you edit it on your phone and sync. myDex cannot read the team from the game itself.",
+  "overlayEnable": "Overlay server",
+  "overlayStatusStopped": "Off",
+  "overlayStatusStarting": "Starting…",
+  "overlayStatusRunning": "Running on port {port}",
+  "@overlayStatusRunning": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "overlayStatusFailed": "Could not start: {error}",
+  "@overlayStatusFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "overlayUrl": "Address for OBS",
+  "overlayCopy": "Copy address",
+  "overlayCopied": "Address copied",
+  "overlayTeam": "Team shown",
+  "overlayTeamLatest": "Most recently edited team",
+  "overlayNoTeams": "Create a team under Teams first.",
+  "overlayLayout": "Arrangement",
+  "overlayLayoutRow": "Row",
+  "overlayLayoutColumn": "Column",
+  "overlayLayoutGrid": "Grid",
+  "overlayShowNames": "Show names",
+  "overlayPort": "Port",
+  "overlayPortHint": "Default: {port}",
+  "@overlayPortHint": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "overlayPortInvalid": "Enter a port between 1024 and 65535",
+  "overlaySteps": "In OBS: Sources → + → Browser → paste the address. A row fits in about 1000 × 200 pixels. Further options as URL parameters: size (sprite size in pixels), levels=0, types=0, empty=0 (hide empty slots), title=1 (team name), theme=light.",
+  "overlayLevel": "Lv. {level}",
+  "@overlayLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "helpPokedexTitle": "Regional Pokédexes",
+  "helpPokedexBody": "In a game, the Dex shows that game's own Pokédex with its order and numbers – e.g. Paldea, Kitakami and Blueberry in Scarlet/Violet or the three Kalos Pokédexes in X/Y. \"All in game\" adds every Pokémon you can have in the game, including those only obtainable by trade or transfer, sorted by national number. The Pokémon page shows both the national and the regional numbers.",
+  "helpOverlayTitle": "Stream overlay (OBS)",
+  "helpOverlayBody": "On computers, More → Stream overlay starts a small page that only this computer can reach. Add its address in OBS as a browser source to show one of your teams live; changes – also from your phone via sync – appear within a second. myDex cannot read the team from the game itself; you keep it up to date in the Teams section."
 }

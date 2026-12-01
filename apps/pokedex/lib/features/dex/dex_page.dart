@@ -51,7 +51,9 @@ final dexResultsProvider = Provider<List<PokemonListItem>>((ref) {
   final ctx = ref.watch(gameContextProvider);
   final filter = ref.watch(dexFilterProvider);
   final items = applyDexFilter(
-    ref.watch(queriesProvider).list(ctx),
+    ref
+        .watch(queriesProvider)
+        .list(ctx, pokedex: ref.watch(selectedPokedexProvider)),
     filter,
     collection: filter.collection == CollectionFilter.all
         ? const {}
@@ -60,6 +62,14 @@ final dexResultsProvider = Provider<List<PokemonListItem>>((ref) {
   );
   final query = ref.watch(dexQueryProvider).trim();
   if (query.isEmpty) return items;
+  // In a regional Pokédex a number means the number shown in the list.
+  final number = int.tryParse(query.replaceFirst(RegExp(r'^#'), '').trim());
+  if (number != null && ref.watch(selectedPokedexProvider) != null) {
+    return [
+      for (final i in items)
+        if (i.regionalNumber == number) i,
+    ];
+  }
   final byId = {for (final i in items) i.form.id: i};
   return [
     for (final hit in ref.watch(searchIndexProvider).search(query))
@@ -319,10 +329,16 @@ class _DexBrowser extends ConsumerWidget {
             ),
           ),
         ),
+        const SliverToBoxAdapter(child: PokedexSelector()),
         const SliverToBoxAdapter(child: FilterBar()),
         // A new context, filter or layout replays the staggered entrance.
         SliverEntranceScope(
-          key: ValueKey((ctx.versionId, filter, layout)),
+          key: ValueKey((
+            ctx.versionId,
+            ref.watch(selectedPokedexProvider)?.id,
+            filter,
+            layout,
+          )),
           sliver: results,
         ),
         const SliverToBoxAdapter(child: SizedBox(height: Space.xxl)),
@@ -473,6 +489,52 @@ class _DexBrowser extends ConsumerWidget {
   }
 }
 
+/// Chooses between the regional Pokédexes of the selected game and every
+/// Pokémon of the game (ADR 0017). Hidden where a game has none.
+class PokedexSelector extends ConsumerWidget {
+  const PokedexSelector({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dexes = ref.watch(regionalPokedexesProvider);
+    if (dexes.isEmpty) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final lang = dataLanguageOf(context, ref);
+    final selected = ref.watch(selectedPokedexProvider);
+    final ctx = ref.watch(gameContextProvider);
+    void choose(PokedexId? id) =>
+        ref.read(settingsProvider.notifier).setDexScope(ctx.versionId, id);
+    return Semantics(
+      container: true,
+      label: l10n.pokedexSelectorLabel,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(Space.l, Space.xs, Space.l, 0),
+        child: Row(
+          children: [
+            for (final dex in dexes) ...[
+              ChoiceChip(
+                label: Text(dex.name(lang)),
+                tooltip: l10n.pokedexSize(dex.size),
+                selected: selected?.id == dex.id,
+                onSelected: (_) => choose(dex.id),
+              ),
+              const SizedBox(width: Space.s),
+            ],
+            ChoiceChip(
+              avatar: const Icon(Icons.public, size: 18),
+              label: Text(l10n.pokedexAllInGame),
+              tooltip: l10n.pokedexAllInGameHint,
+              selected: selected == null,
+              onSelected: (_) => choose(null),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Starts a staggered entrance for the items of a sliver.
 class SliverEntranceScope extends StatelessWidget {
   const SliverEntranceScope({super.key, required this.sliver});
@@ -548,7 +610,10 @@ class _PokemonRow extends ConsumerWidget {
             ),
             const SizedBox(width: Space.s),
             Text(
-              DexNumber.format(item.species.nationalNumber),
+              DexNumber.format(
+                item.displayNumber,
+                regional: item.regionalNumber != null,
+              ),
               style: textTheme.labelMedium?.copyWith(
                 fontFamily: AppFonts.mono,
                 color: selected
@@ -627,7 +692,11 @@ class _PokemonCard extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        DexNumber(item.species.nationalNumber, dense: true),
+                        DexNumber(
+                          item.displayNumber,
+                          dense: true,
+                          regional: item.regionalNumber != null,
+                        ),
                         const Spacer(),
                         CaughtButton(form: item.form.id),
                       ],
