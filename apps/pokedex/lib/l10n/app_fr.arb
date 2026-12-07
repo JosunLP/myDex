@@ -268,6 +268,8 @@
   "syncNever": "Pas encore synchronisé",
   "syncPending": "{count} modifications en attente",
   "syncReport": "Dernière fois : {sent} envoyées, {received} reçues",
+  "syncComplete": "Tout a été envoyé et reçu",
+  "syncIncomplete": "Tout n’est pas encore synchronisé – touchez à nouveau « Synchroniser maintenant »",
   "syncCopies": "{count} copies de conflit conservées",
   "syncError": "{error, select, unauthorized{La clé d’accès n’est pas valide.} insecureConnection{Seules les connexions HTTPS sont autorisées (sauf vers cet appareil).} network{Le serveur est injoignable. Les modifications sont conservées et envoyées plus tard.} tooLarge{Trop de données pour une requête.} unsupportedProtocol{Le serveur utilise une autre version.} invalidRequest{L’adresse du serveur n’est pas valide.} notFound{Aucun serveur de synchronisation myDex à cette adresse.} wrongPassphrase{Le mot de passe de synchronisation ne correspond pas à celui de vos autres appareils.} passphraseTooShort{Le mot de passe de synchronisation doit comporter au moins 8 caractères.} other{Le serveur signale une erreur. Les modifications sont conservées.}}",
   "syncConflictLabel": "conflit",

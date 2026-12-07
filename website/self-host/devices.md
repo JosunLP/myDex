@@ -20,10 +20,10 @@ The sync password encrypts everything before it leaves the device (PBKDF2 + AES-
   1. Tap **Sync now** on every device with changes not sent yet (e.g. a team deleted offline),
      then on **every** device once more so all receive them. Resolve any
      [conflict copies](./conflicts) – that is a change too, so sync that device and then every
-     device again. Repeat until **Sync now** shows “Last time: 0 sent, 0 received” on every
-     device in the same round – only then has every device sent and received everything (a
-     single sync can stop early, e.g. when the app goes to the background). Make no further
-     edits until step 3 is done.
+     device again. Repeat until, after **Sync now**, every device in the same round shows
+     **Everything sent and received** and no error. A single sync can stop early (e.g. when the
+     app goes to the background); it then shows “Not everything synced yet” instead. Make no
+     further edits until step 3 is done.
   2. On one device choose **Delete my data on the server**, then connect again with a new
      password.
   3. On **every other device** choose **Disconnect** and connect again with the same new

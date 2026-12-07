@@ -1662,6 +1662,7 @@ void main() {
     await tester.tap(find.text('Jetzt abgleichen'));
     await tester.pumpAndSettle();
     expect(await caught('charmander'), isTrue);
+    expect(find.text('Alles gesendet und empfangen'), findsOneWidget);
 
     // Deleting the server data with automatic sync on: automatic runs stop
     // first, so nothing is uploaded again afterwards.

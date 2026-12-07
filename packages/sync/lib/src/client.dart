@@ -152,6 +152,7 @@ class SyncReport {
     this.received = 0,
     this.conflicts = 0,
     this.copies = 0,
+    this.complete = true,
   });
 
   final int sent;
@@ -160,6 +161,12 @@ class SyncReport {
 
   /// Of which kept as conflict copies.
   final int copies;
+
+  /// Whether the run ended with nothing left to do: the server had no further
+  /// changes for this device and the outbox was empty. `false` when it
+  /// stopped early (round limit, app went to the background) – then another
+  /// run is needed.
+  final bool complete;
 }
 
 /// Client side: collects local changes in an outbox and syncs them with the
@@ -250,6 +257,7 @@ class SyncClient {
   ) async {
     final state = _state!;
     var sent = 0, received = 0, conflicts = 0, copies = 0;
+    var complete = false;
     for (var round = 0; round < maxRounds; round++) {
       if (round > 0 && keepGoing != null && !keepGoing()) break;
       final batch = Map.fromEntries(
@@ -311,7 +319,10 @@ class SyncClient {
       }
       state.cursor = response.cursor;
       await stateStore.save(state);
-      if (!response.more && state.outbox.isEmpty) break;
+      if (!response.more && state.outbox.isEmpty) {
+        complete = true;
+        break;
+      }
     }
     state.lastSync = DateTime.now();
     await stateStore.save(state);
@@ -320,6 +331,7 @@ class SyncClient {
       received: received,
       conflicts: conflicts,
       copies: copies,
+      complete: complete,
     );
   }
 

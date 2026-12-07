@@ -831,6 +831,8 @@
     }
   },
   "syncReport": "Last time: {sent} sent, {received} received",
+  "syncComplete": "Everything sent and received",
+  "syncIncomplete": "Not everything synced yet – tap “Sync now” again",
   "@syncReport": {
     "placeholders": {
       "sent": {

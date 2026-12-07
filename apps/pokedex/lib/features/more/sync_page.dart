@@ -202,6 +202,12 @@ class _SyncPageState extends ConsumerState<SyncPage> {
                 l10n.syncReport(report.sent, report.received),
                 if (report.copies > 0) l10n.syncCopies(report.copies),
               ].join(' · '),
+            // Only a run that ended without error and with nothing left on
+            // either side counts as "everything synced".
+            if (report != null && !status.syncing)
+              report.complete && status.error == null && status.pending == 0
+                  ? l10n.syncComplete
+                  : l10n.syncIncomplete,
           ],
         ),
         if (status.error != null) ...[
