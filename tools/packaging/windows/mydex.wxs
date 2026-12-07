@@ -29,7 +29,6 @@
     <Property Id="ARPPRODUCTICON" Value="AppIcon" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/JosunLP/myDex" />
     <Property Id="ARPHELPLINK" Value="https://josunlp.github.io/myDex/" />
-    <Property Id="ARPNOMODIFY" Value="1" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="myDex" />
