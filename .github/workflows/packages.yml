@@ -230,12 +230,14 @@ jobs:
         run: |
           v=${{ needs.version.outputs.name }}
           msi="$(ls dist/*.msi | head -1)"
+          pc="$(pwsh -NoProfile -File tools/packaging/windows/msi_product_code.ps1 -Msi "$msi" | tr -d '\r')"
+          echo "ProductCode: $pc"
           python tools/packaging/windows/make_winget_manifest.py --version "$v" --msi "$msi" \
-            --url "https://github.com/${{ github.repository }}/releases/download/v$v/$(basename "$msi")" \
+            --product-code "$pc" --url "https://github.com/${{ github.repository }}/releases/download/v$v/$(basename "$msi")" \
             --out dist/winget
           # Local manifest for the install test, pointing at a local server.
           python tools/packaging/windows/make_winget_manifest.py --version "$v" --msi "$msi" \
-            --url "http://127.0.0.1:8765/$(basename "$msi")" --out "$RUNNER_TEMP/winget-local"
+            --product-code "$pc" --url "http://127.0.0.1:8765/$(basename "$msi")" --out "$RUNNER_TEMP/winget-local"
       - name: Test – WinGet manifest (schema, winget validate, winget install)
         shell: pwsh
         run: |

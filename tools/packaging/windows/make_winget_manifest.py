@@ -3,12 +3,14 @@
 
     python3 tools/packaging/windows/make_winget_manifest.py \
         --version 1.3.0 --msi dist/mydex-1.3.0-windows-x64.msi \
+        --product-code "$(pwsh tools/packaging/windows/msi_product_code.ps1 -Msi ...)" \
         --url https://github.com/JosunLP/myDex/releases/download/v1.3.0/mydex-1.3.0-windows-x64.msi \
         --out dist/winget
 
 The SHA-256 is computed from the MSI that was actually built, so URL and
 checksum always describe the same artefact. Package ID and UpgradeCode are
-stable across releases. For a private release, install with
+stable across releases; the ProductCode changes with every build and lets
+WinGet find the installed package again (upgrade, uninstall). For a private release, install with
 `winget install --manifest <out>/<version>` (see the handbook).
 """
 import argparse
@@ -35,11 +37,14 @@ def main() -> None:
     p.add_argument("--version", required=True)
     p.add_argument("--msi", required=True, type=pathlib.Path)
     p.add_argument("--url", required=True)
+    p.add_argument("--product-code", required=True)
     p.add_argument("--arch", default="x64")
     p.add_argument("--out", required=True, type=pathlib.Path)
     a = p.parse_args()
     if not re.fullmatch(r"\d+\.\d+\.\d+", a.version):
         raise SystemExit(f"version must be X.Y.Z, got {a.version!r}")
+    if not re.fullmatch(r"\{[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}\}", a.product_code):
+        raise SystemExit(f"product code must be {{GUID}} in upper case, got {a.product_code!r}")
     if not re.match(r"^https?://", a.url):
         raise SystemExit("url must be http(s)")
     digest = sha256(a.msi)
@@ -64,11 +69,13 @@ def main() -> None:
         "UpgradeBehavior: install\n"
         "InstallModes:\n  - interactive\n  - silent\n  - silentWithProgress\n"
         "AppsAndFeaturesEntries:\n"
-        f"  - DisplayName: myDex\n    Publisher: The myDex authors\n    UpgradeCode: '{UPGRADE_CODE}'\n"
+        f"  - DisplayName: myDex\n    Publisher: The myDex authors\n"
+        f"    ProductCode: '{a.product_code}'\n    UpgradeCode: '{UPGRADE_CODE}'\n"
         "Installers:\n"
         f"  - Architecture: {a.arch}\n"
         f"    InstallerUrl: {a.url}\n"
         f"    InstallerSha256: {digest}\n"
+        f"    ProductCode: '{a.product_code}'\n"
         "ManifestType: installer\n"
         f"ManifestVersion: {SCHEMA}\n",
         encoding="utf-8",
