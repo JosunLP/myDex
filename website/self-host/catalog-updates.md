@@ -9,7 +9,7 @@ unsigned. If no key is built in, catalog updates are off.
 
 On the server: unpack `mydex-catalog-update-<version>.tar.gz` from a release into a directory and
 start the server with `serve … --catalog-dir /var/lib/mydex/catalog`. In the app: More →
-**Data & coverage** → **Check**.
+**Data and coverage** → **Check**.
 
 Background and key handling: [ADR 0015](https://github.com/JosunLP/myDex/blob/main/docs/decisions/0015-catalog-updates.md),
 [Packages and releases](../develop/release).

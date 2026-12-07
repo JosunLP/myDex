@@ -39,7 +39,7 @@ const entries = [
 </script>
 
 <template>
-  <div class="home">
+  <main class="home">
     <section class="casing" aria-labelledby="home-title">
       <div class="top">
         <svg class="lens" viewBox="0 0 120 120" aria-hidden="true">
@@ -95,7 +95,7 @@ const entries = [
         <span class="go" aria-hidden="true">Start →</span>
       </a>
     </nav>
-  </div>
+  </main>
 </template>
 
 <style scoped>

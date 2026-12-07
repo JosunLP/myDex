@@ -262,7 +262,7 @@
   "syncDisconnect": "Trennen",
   "syncDisconnected": "Getrennt. Deine Daten bleiben auf diesem Gerät.",
   "syncWipe": "Meine Daten auf dem Server löschen",
-  "syncWipeConfirm": "Alle Daten dieses Kontos werden vom Server gelöscht und dieses Gerät wird getrennt. Die Daten auf deinen Geräten bleiben erhalten. Andere verbundene Geräte laden ihre Daten beim nächsten Abgleich wieder hoch.",
+  "syncWipeConfirm": "Alle Daten dieses Kontos werden vom Server gelöscht und dieses Gerät wird getrennt. Die Daten auf deinen Geräten bleiben erhalten. Damit sie wieder hochgeladen werden, trenne jedes andere Gerät und verbinde es erneut (mit dem neuen Sync-Passwort, falls du eins gewählt hast).",
   "syncWiped": "Daten auf dem Server gelöscht.",
   "syncLastSync": "Zuletzt abgeglichen {time}",
   "syncNever": "Noch nicht abgeglichen",
@@ -385,5 +385,6 @@
   "syncStateOk": "Verbunden",
   "syncStateProblem": "Braucht Aufmerksamkeit",
   "statusSyncAuto": "Abgleich: automatisch",
-  "statusSyncManual": "Abgleich: manuell"
+  "statusSyncManual": "Abgleich: manuell",
+  "syncAutoSaveFailed": "Die Einstellung konnte nicht gespeichert werden."
 }

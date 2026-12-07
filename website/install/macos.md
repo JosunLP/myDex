@@ -5,7 +5,8 @@ the DMG name says `universal`.
 
 ## Install
 
-1. Download `mydex-<version>-macos-universal.dmg` and open it.
+1. Download `mydex-<version>-macos-universal.dmg` (unsigned release:
+   `mydex-<version>-macos-universal-unsigned.dmg`) and open it.
 2. Drag **myDex** onto the **Applications** folder in the window.
 3. Eject the DMG and start myDex from Launchpad or the Applications folder.
 
@@ -36,6 +37,6 @@ repository secrets – all of them, or none:
 | `MACOS_SIGNING_IDENTITY` | e.g. `Developer ID Application: Name (TEAMID)` |
 | `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` | For `notarytool` (app-specific password) |
 
-Without them the DMG is named `…-unsigned`. On first start macOS refuses to open it: open
-**System Settings → Privacy & Security** and choose **Open Anyway**, or right-click the app and
-choose **Open**.
+Without them the DMG is named `…-unsigned`. On first start macOS refuses to open it: right-click the app and choose
+**Open**, or open **System Settings → Privacy & Security** (macOS 12 Monterey:
+**System Preferences → Security & Privacy → General**) and choose **Open Anyway**.

@@ -620,86 +620,93 @@ class _PokemonRow extends ConsumerWidget {
         vertical: Space.xs / 2,
       ),
       child: AnimatedContainer(
-        duration: Motion.short,
+        duration: Motion.of(context, Motion.short),
         curve: Motion.standard,
         decoration: decoration,
-        child: Stack(
-          children: [
-            ListTile(
-              selected: selected,
-              selectedTileColor: Colors.transparent,
-              selectedColor: scheme.onSurface,
-              onTap: () => onOpen(item.form.id),
-              contentPadding: const EdgeInsets.only(
-                left: Space.s,
-                right: Space.xs,
-              ),
-              minVerticalPadding: Space.s,
-              leading: DexThumb(item.form.id, size: 56, hero: hero),
-              title: Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      name.text,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: selected ? scheme.onSurface : null,
+        // Transparent material above the gradient, so hover, focus and
+        // splash of the tile stay visible on a selected row.
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: BorderRadius.circular(Radii.m),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            children: [
+              ListTile(
+                selected: selected,
+                selectedTileColor: Colors.transparent,
+                selectedColor: scheme.onSurface,
+                onTap: () => onOpen(item.form.id),
+                contentPadding: const EdgeInsets.only(
+                  left: Space.s,
+                  right: Space.xs,
+                ),
+                minVerticalPadding: Space.s,
+                leading: DexThumb(item.form.id, size: 56, hero: hero),
+                title: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        name.text,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: selected ? scheme.onSurface : null,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: Space.s),
-                  Text(
-                    DexNumber.format(
-                      item.displayNumber,
-                      regional: item.regionalNumber != null,
-                    ),
-                    style: textTheme.labelMedium?.copyWith(
-                      fontFamily: AppFonts.mono,
-                      color: selected
-                          ? scheme.onSecondaryContainer
-                          : scheme.onSurfaceVariant,
-                      fontFeatures: tabularFigures,
-                    ),
-                  ),
-                ],
-              ),
-              subtitle: Padding(
-                padding: const EdgeInsets.only(top: Space.xs),
-                child: item.profile.types.isEmpty
-                    ? const Align(
-                        alignment: Alignment.centerLeft,
-                        child: DataGapChip(),
-                      )
-                    : Wrap(
-                        spacing: Space.s,
-                        runSpacing: Space.xs,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          TypeBadges(item.profile.types, dense: true),
-                          if (item.profile.availability.isGap)
-                            const DataGapChip(),
-                        ],
+                    const SizedBox(width: Space.s),
+                    Text(
+                      DexNumber.format(
+                        item.displayNumber,
+                        regional: item.regionalNumber != null,
                       ),
+                      style: textTheme.labelMedium?.copyWith(
+                        fontFamily: AppFonts.mono,
+                        color: selected
+                            ? scheme.onSecondaryContainer
+                            : scheme.onSurfaceVariant,
+                        fontFeatures: tabularFigures,
+                      ),
+                    ),
+                  ],
+                ),
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: Space.xs),
+                  child: item.profile.types.isEmpty
+                      ? const Align(
+                          alignment: Alignment.centerLeft,
+                          child: DataGapChip(),
+                        )
+                      : Wrap(
+                          spacing: Space.s,
+                          runSpacing: Space.xs,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            TypeBadges(item.profile.types, dense: true),
+                            if (item.profile.availability.isGap)
+                              const DataGapChip(),
+                          ],
+                        ),
+                ),
+                trailing: CaughtButton(form: item.form.id),
               ),
-              trailing: CaughtButton(form: item.form.id),
-            ),
-            if (selected)
-              Positioned(
-                left: 0,
-                top: Space.m,
-                bottom: Space.m,
-                child: Container(
-                  width: 4,
-                  decoration: BoxDecoration(
-                    color: scheme.primary,
-                    borderRadius: const BorderRadius.horizontal(
-                      right: Radius.circular(4),
+              if (selected)
+                Positioned(
+                  left: 0,
+                  top: Space.m,
+                  bottom: Space.m,
+                  child: Container(
+                    width: 4,
+                    decoration: BoxDecoration(
+                      color: scheme.primary,
+                      borderRadius: const BorderRadius.horizontal(
+                        right: Radius.circular(4),
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

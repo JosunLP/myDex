@@ -26,7 +26,11 @@ $dataDir = Join-Path $env:APPDATA 'myDex\myDex\mydex'
 function Step($m) { Write-Host "`n== $m" }
 function Fail($m) { throw "FAILED: $m" }
 function Invoke-Msi([string[]] $arguments, [string] $log) {
-  $p = Start-Process msiexec.exe -ArgumentList ($arguments + @('/qn', '/norestart', '/l*v', $log)) -Wait -PassThru
+  # Start-Process joins the list with spaces: quote paths with spaces.
+  $quoted = @($arguments + @('/qn', '/norestart', '/l*v', $log)) | ForEach-Object {
+    if ($_ -match '\s') { '"' + $_ + '"' } else { $_ }
+  }
+  $p = Start-Process msiexec.exe -ArgumentList ($quoted -join ' ') -Wait -PassThru
   if ($p.ExitCode -ne 0) { Get-Content $log -Tail 60; Fail "msiexec $arguments exited with $($p.ExitCode)" }
 }
 function Get-Entries {

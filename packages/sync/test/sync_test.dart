@@ -368,6 +368,24 @@ void main() {
       expect((await b.teams.loadAll()).single.id, 't2');
     });
 
+    test('a run stops between rounds when told to; the rest waits', () async {
+      for (var i = 0; i < SyncLimits.changesPerRequest + 3; i++) {
+        await a.rawCollection.put(
+          CollectionEntry(key: key('f$i'), updatedAt: t0).withSeen(true, t0),
+        );
+      }
+      await a.client.connect();
+
+      final first = await a.client.sync(a.transport, keepGoing: () => false);
+      expect(a.transport.requests, 1);
+      expect(first.sent, SyncLimits.changesPerRequest);
+      expect(a.client.pending, 3);
+
+      await a.client.sync(a.transport, keepGoing: () => true);
+      expect(a.transport.requests, 2);
+      expect(a.client.pending, 0);
+    });
+
     test('nothing is recorded without a connection', () async {
       await a.teams.save(team('t1', 'Red', t0));
       expect(a.client.pending, 0);

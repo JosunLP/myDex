@@ -22,8 +22,10 @@ Open both versions in Teams, keep what you want in one of them and delete the ot
 deletion syncs to your other devices. Nothing is lost until you delete it.
 
 ::: tip Avoid conflicts
-Switch on **Sync automatically** on all devices – changes then travel within seconds, and
-conflicts only happen when two devices edit the same team at the same moment or offline.
+Switch on **Sync automatically** on all devices. A conflict can happen whenever a device
+changes a team before it has received the other device's change to it – offline, or within the
+roughly one minute until the next automatic sync. Automatic sync makes that window short;
+opening the app and waiting a moment before editing on a second device avoids it.
 :::
 
 Technical background: revisions, tombstones and conflict resolution in

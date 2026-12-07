@@ -9,7 +9,9 @@ everything in the game).
 ## The International Pokédex
 
 - Every Pokémon and form, sorted by national number.
-- Each value comes from the **newest game that confirms the form**; the page names that game.
+- Values come from the **newest game that has them**. Types and base stats, abilities and the
+  learnset are chosen separately, so they can come from different games; the page header names
+  the game of the types and base stats.
 - Evolutions use their newest conditions, moves the newest core-series learnset.
 - Your collection here is the cross-game list (“International” in Collection).
 

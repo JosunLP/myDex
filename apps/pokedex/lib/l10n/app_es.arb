@@ -262,7 +262,7 @@
   "syncDisconnect": "Desconectar",
   "syncDisconnected": "Desconectado. Tus datos se quedan en este dispositivo.",
   "syncWipe": "Borrar mis datos del servidor",
-  "syncWipeConfirm": "Se borran del servidor todos los datos de esta cuenta y este dispositivo se desconecta. Los datos de tus dispositivos se conservan. Los demás dispositivos conectados volverán a subir sus datos en la próxima sincronización.",
+  "syncWipeConfirm": "Se borran del servidor todos los datos de esta cuenta y este dispositivo se desconecta. Los datos de tus dispositivos se conservan. Para volver a subirlos, desconecta cada uno de los demás dispositivos y vuelve a conectarlo (con la nueva contraseña de sincronización, si elegiste una).",
   "syncWiped": "Datos del servidor borrados.",
   "syncLastSync": "Última sincronización {time}",
   "syncNever": "Aún no sincronizado",
@@ -385,5 +385,6 @@
   "syncStateOk": "Conectado",
   "syncStateProblem": "Requiere atención",
   "statusSyncAuto": "Sincronización: automática",
-  "statusSyncManual": "Sincronización: manual"
+  "statusSyncManual": "Sincronización: manual",
+  "syncAutoSaveFailed": "No se pudo guardar el ajuste."
 }

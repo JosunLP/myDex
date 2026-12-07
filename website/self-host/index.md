@@ -31,7 +31,10 @@ end-to-end). The server only sees opaque records, how many there are and when th
 2. [Connect the first device](./devices) with server address, access key and a sync password.
 3. Connect the second device with **the same** access key and sync password.
 4. Switch on **Sync automatically** on both, or use **Sync now** when you like.
-5. Check: mark a Pokémon as caught on device A. Device B shows it within about a minute.
+5. Check: mark a Pokémon as caught on device A.
+   - **Automatic:** keep the app open in the foreground on device B – it shows the catch within
+     about a minute.
+   - **Manual:** tap **Sync now** on device A, then on device B.
 
 If two devices change the same team at the same time, both versions are kept – read
 [Conflict copies](./conflicts). When something does not work, see

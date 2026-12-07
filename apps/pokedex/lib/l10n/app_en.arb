@@ -811,7 +811,7 @@
   "syncDisconnect": "Disconnect",
   "syncDisconnected": "Disconnected. Your data stays on this device.",
   "syncWipe": "Delete my data on the server",
-  "syncWipeConfirm": "All data of this account is deleted from the server and this device is disconnected. Data on your devices stays. Other devices will upload their data again on their next sync.",
+  "syncWipeConfirm": "All data of this account is deleted from the server and this device is disconnected. Data on your devices stays. To upload it again, disconnect each other device and connect it again (with the new sync password, if you chose one).",
   "syncWiped": "Data on the server deleted.",
   "syncLastSync": "Last synced {time}",
   "@syncLastSync": {
@@ -1268,5 +1268,6 @@
   "syncStateOk": "Connected",
   "syncStateProblem": "Needs attention",
   "statusSyncAuto": "Sync: automatic",
-  "statusSyncManual": "Sync: manual"
+  "statusSyncManual": "Sync: manual",
+  "syncAutoSaveFailed": "The setting could not be saved."
 }

@@ -36,7 +36,7 @@ Expected result: `All tests passed!` – your setup works.
 ## 4. Run the app
 
 ```sh
-cd apps/pokedex
+cd ../../apps/pokedex       # from packages/domain (step 3)
 flutter run -d linux        # or: windows, macos, an Android device, ios
 flutter run --flavor offline   # Android: "offline" or "sync"
 ```

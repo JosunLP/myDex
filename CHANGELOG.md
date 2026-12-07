@@ -12,11 +12,17 @@ version; the release workflow takes that section as release notes.
   every minute while it is open. One run at a time, longer pauses after network errors, and a
   pause with a clear message when the access key or sync password is rejected. The sync page
   shows the last sync, waiting changes and problems; the desktop sidebar shows the state.
-  Off for new connections; existing connections keep sending changes automatically (ADR 0019).
+  Off for new connections; existing connections keep automatic sending and also get the new
+  start, foreground and once-a-minute fetches (ADR 0019).
 - **Desktop packages:** Windows MSI with Start menu entry and a WinGet manifest; macOS DMG
-  (universal); Linux `.deb`, AppImage and a signed APT repository. Each package is installed,
-  started, upgraded and removed in CI; signing is all or nothing, unsigned files are named
-  `…-unsigned` (ADR 0020).
+  (universal); Linux `.deb`, AppImage and – when the release has an APT signing key – a signed
+  APT repository. CI checks: MSI install, start, upgrade with data kept and uninstall, plus
+  WinGet install and uninstall; `.deb` install, APT upgrade with data kept and purge; AppImage
+  offline start; DMG install, start, and restart with data kept after replacing the app.
+  Windows and macOS signing is all or nothing; unsigned Windows and macOS files are named
+  `…-unsigned`. AppImages are not signed (ADR 0020).
+- **MIT License** for the code (`LICENSE`, also shown in the app's licence page); data, images
+  and fonts keep their own licences.
 - **Handbook** at https://josunlp.github.io/myDex/ – using myDex, installing, self-hosting sync,
   contributing – with search; plus project status, contributing guide and issue templates.
 

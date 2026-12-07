@@ -71,6 +71,7 @@ class AutoSyncState {
     this.failures = 0,
     this.paused = false,
     this.nextRun,
+    this.nextRunAt,
   });
 
   final bool enabled;
@@ -87,6 +88,9 @@ class AutoSyncState {
 
   /// Delay of the next planned run, `null` = none planned.
   final Duration? nextRun;
+
+  /// Wall-clock time of the next planned run, for a countdown.
+  final DateTime? nextRunAt;
 }
 
 /// Decides when the existing sync runs by itself (issue #21).
@@ -117,6 +121,7 @@ class AutoSyncScheduler {
   bool _again = false;
   Timer? _timer;
   Duration? _next;
+  DateTime? _nextAt;
   bool _disposed = false;
 
   AutoSyncState get state => AutoSyncState(
@@ -126,7 +131,14 @@ class AutoSyncScheduler {
     failures: _failures,
     paused: _paused,
     nextRun: _next,
+    nextRunAt: _nextAt,
   );
+
+  /// Completes when no run is going (at once if none is).
+  Future<void> get idle async {
+    final running = _running;
+    if (running != null) await running;
+  }
 
   /// Switches automatic runs on (with an immediate run, as at app start) or
   /// off. When off, nothing starts by itself; [runNow] still works.
@@ -214,9 +226,11 @@ class AutoSyncScheduler {
     if (onlyIfSooner && _next != null && _next! <= delay) return;
     _cancel();
     _next = delay;
+    _nextAt = DateTime.now().add(delay);
     _timer = Timer(delay, () {
       _timer = null;
       _next = null;
+      _nextAt = null;
       unawaited(_start());
     });
     _notify();
@@ -226,6 +240,7 @@ class AutoSyncScheduler {
     _timer?.cancel();
     _timer = null;
     _next = null;
+    _nextAt = null;
   }
 
   Future<SyncRunOutcome> _start() {

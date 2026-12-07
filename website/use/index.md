@@ -13,7 +13,9 @@ newest data, independent of a single game. Use it to look something up quickly.
 - Search by name or number in any of the eleven catalog languages – `charizard`, `Glurak`
   and `6` all find the same Pokémon. Small typos are tolerated.
 - Moves and abilities appear in the same search results.
-- Switch between list and grid with the button in the top right.
+- Switch between list and grid with the button in the top right. In wide windows (computers,
+  tablets in landscape) myDex always shows the list next to the details, so the button only
+  appears in narrower windows.
 
 ## 2. Choose your game
 
@@ -56,6 +58,6 @@ search:
 | International Pokédex | Internationaler Pokédex |
 | All in game | Alle im Spiel |
 | Collection | Sammlung |
-| Data & coverage | Datenstand und Abdeckung |
+| Data and coverage | Datenstand und Abdeckung |
 | Sync | Synchronisierung / Abgleich |
 | Conflict copy | Konfliktkopie |

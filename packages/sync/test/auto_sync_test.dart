@@ -289,4 +289,39 @@ void main() {
     expect(classifySyncError('unauthorized'), SyncRunOutcome.needsAttention);
     expect(classifySyncError('wrongPassphrase'), SyncRunOutcome.needsAttention);
   });
+
+  test('idle waits for a running run; disabling starts nothing new', () {
+    fakeAsync((async) {
+      final run = FakeRun()..duration = const Duration(seconds: 3);
+      final s = AutoSyncScheduler(run: run.call, timing: timing)
+        ..setEnabled(true);
+      async.elapse(const Duration(seconds: 1));
+      expect(s.state.running, isTrue);
+      var idle = false;
+      s.setEnabled(false);
+      unawaited(s.idle.then((_) => idle = true));
+      async.elapse(const Duration(seconds: 1));
+      expect(idle, isFalse);
+      async.elapse(const Duration(seconds: 2));
+      expect(idle, isTrue);
+      async.elapse(const Duration(minutes: 5));
+      expect(run.calls, 1);
+      s.dispose();
+    });
+  });
+
+  test('a planned retry carries its wall-clock time', () {
+    fakeAsync((async) {
+      final run = FakeRun()..outcomes.add(SyncRunOutcome.transient);
+      final s = AutoSyncScheduler(run: run.call, timing: timing)
+        ..setEnabled(true);
+      async.flushMicrotasks();
+      async.elapse(Duration.zero);
+      expect(s.state.failures, 1);
+      expect(s.state.nextRun, const Duration(seconds: 15));
+      expect(s.state.nextRunAt, isNotNull);
+      s.dispose();
+      expect(s.state.nextRunAt, isNull);
+    });
+  });
 }

@@ -46,7 +46,7 @@ jobs:
           # No app packages, configs or backups in the site.
           if find .vitepress/dist -type f \( -name '*.apk' -o -name '*.msi' -o -name '*.dmg' \
                -o -name '*.deb' -o -name '*.AppImage' -o -name '*.mydex*' -o -name '*.sqlite*' \
-               -o -name '*.json' -a -path '*backup*' \) | grep .; then
+               -o -name 'sync_config.json' -o -name '*.json' -a -path '*backup*' \) | grep .; then
             echo "::error::Unexpected files in the handbook build."
             exit 1
           fi

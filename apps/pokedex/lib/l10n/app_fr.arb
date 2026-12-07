@@ -262,7 +262,7 @@
   "syncDisconnect": "Se déconnecter",
   "syncDisconnected": "Déconnecté. Vos données restent sur cet appareil.",
   "syncWipe": "Supprimer mes données du serveur",
-  "syncWipeConfirm": "Toutes les données de ce compte sont supprimées du serveur et cet appareil est déconnecté. Les données de vos appareils sont conservées. Les autres appareils connectés renverront leurs données à la prochaine synchronisation.",
+  "syncWipeConfirm": "Toutes les données de ce compte sont supprimées du serveur et cet appareil est déconnecté. Les données de vos appareils sont conservées. Pour les renvoyer, déconnectez chaque autre appareil puis reconnectez-le (avec le nouveau mot de passe de synchronisation, si vous en avez choisi un).",
   "syncWiped": "Données du serveur supprimées.",
   "syncLastSync": "Dernière synchronisation {time}",
   "syncNever": "Pas encore synchronisé",
@@ -385,5 +385,6 @@
   "syncStateOk": "Connecté",
   "syncStateProblem": "Action requise",
   "statusSyncAuto": "Synchro : automatique",
-  "statusSyncManual": "Synchro : manuelle"
+  "statusSyncManual": "Synchro : manuelle",
+  "syncAutoSaveFailed": "Le réglage n’a pas pu être enregistré."
 }

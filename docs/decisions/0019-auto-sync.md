@@ -14,7 +14,9 @@ the other device to follow by itself (issue #21).
   encryption stay exactly as they are.
 - **Separately switchable, off by default** for new connections ("Sync automatically"). The
   setting is stored with the connection (`SyncConfig.autoSync`). Connections made with ≤ 1.2
-  keep sending automatically after changes as before, so an update changes nothing for them.
+  keep sending automatically after changes as before. Their setting defaults to on, so they also
+  get the start, foreground and 60-second triggers below; their request timing changes, what
+  they send does not.
   "Sync now" always works, also when automatic sync is off or paused.
 - **Triggers:** a local change (5 s debounce, further changes in that window are bundled), app
   start, return to the foreground, and a poll every 60 s while the app is active – also with an

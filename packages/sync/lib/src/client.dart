@@ -227,17 +227,31 @@ class SyncClient {
   }
 
   /// Syncs. If a sync is already running, its result is returned.
-  Future<SyncReport> sync(SyncTransport transport) {
+  ///
+  /// [keepGoing] is asked before every further round of a run; when it
+  /// returns `false` the run ends early and what is left stays in the outbox
+  /// (e.g. the app went to the background, ADR 0019).
+  Future<SyncReport> sync(
+    SyncTransport transport, {
+    bool Function()? keepGoing,
+  }) {
     if (_state == null) {
       return Future.error(const SyncProtocolException('notConnected'));
     }
-    return _running ??= _sync(transport).whenComplete(() => _running = null);
+    return _running ??= _sync(
+      transport,
+      keepGoing,
+    ).whenComplete(() => _running = null);
   }
 
-  Future<SyncReport> _sync(SyncTransport transport) async {
+  Future<SyncReport> _sync(
+    SyncTransport transport,
+    bool Function()? keepGoing,
+  ) async {
     final state = _state!;
     var sent = 0, received = 0, conflicts = 0, copies = 0;
     for (var round = 0; round < maxRounds; round++) {
+      if (round > 0 && keepGoing != null && !keepGoing()) break;
       final batch = Map.fromEntries(
         state.outbox.entries.take(SyncLimits.changesPerRequest),
       );

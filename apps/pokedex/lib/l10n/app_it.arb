@@ -262,7 +262,7 @@
   "syncDisconnect": "Disconnetti",
   "syncDisconnected": "Disconnesso. I tuoi dati restano su questo dispositivo.",
   "syncWipe": "Elimina i miei dati dal server",
-  "syncWipeConfirm": "Tutti i dati di questo account vengono eliminati dal server e questo dispositivo viene disconnesso. I dati sui tuoi dispositivi restano. Gli altri dispositivi connessi ricaricheranno i loro dati alla prossima sincronizzazione.",
+  "syncWipeConfirm": "Tutti i dati di questo account vengono eliminati dal server e questo dispositivo viene disconnesso. I dati sui tuoi dispositivi restano. Per ricaricarli, disconnetti ogni altro dispositivo e connettilo di nuovo (con la nuova password di sincronizzazione, se ne hai scelta una).",
   "syncWiped": "Dati sul server eliminati.",
   "syncLastSync": "Ultima sincronizzazione {time}",
   "syncNever": "Non ancora sincronizzato",
@@ -385,5 +385,6 @@
   "syncStateOk": "Connesso",
   "syncStateProblem": "Richiede attenzione",
   "statusSyncAuto": "Sincronizzazione: automatica",
-  "statusSyncManual": "Sincronizzazione: manuale"
+  "statusSyncManual": "Sincronizzazione: manuale",
+  "syncAutoSaveFailed": "Non è stato possibile salvare l’impostazione."
 }

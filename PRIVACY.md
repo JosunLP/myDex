@@ -6,8 +6,9 @@ myDex is an unofficial fan project and works without an account and without inte
 - **Catalog** (Pokémon, moves, locations …): shipped with the app and read locally.
 - **Your data** (collection, teams, filter presets, settings): stored only on your device, in
   the app's private directory.
-- **No** analytics, crash reports, ads, trackers or device identifiers. The app never sends
-  anything on its own.
+- **No** analytics, crash reports, ads, trackers or device identifiers. The app sends nothing
+  unless you set it up: only the optional features below, and automatic sync only after you
+  switch it on.
 
 ## When does data leave the device?
 Only when you trigger it yourself:
@@ -15,10 +16,12 @@ Only when you trigger it yourself:
 - **Sync (optional):** collection, teams and filter presets are sent via HTTPS to a server whose
   address you enter – usually your own. Before that they are encrypted on the device with your
   sync passphrase (AES-256-GCM, end-to-end); the server only sees encrypted records, their
-  number and modification times. “Delete my data on the server” removes them there. Without
+  number and modification times. “Delete my data on the server” removes them there. When you
+  connect a device, it uploads its existing data once right away. After that, without
   “Sync automatically” data is only exchanged when you tap “Sync now”; with it, while the app is
   open, shortly after your changes and about once a minute to fetch changes from your other
-  devices – never in the background. On Android,
+  devices. When the app goes to the background, a sync that is running stops after its current
+  request; nothing is sent while it stays there. On Android,
   sync is only available in the “myDex Sync” edition; the default edition has no internet
   permission.
 - **Catalog updates (optional):** editions with sync can download a signed catalog update from
@@ -39,6 +42,9 @@ On Android and iOS, uninstalling the app or clearing its data removes everything
 device. On computers your data lives in your user profile and is kept when you update or
 uninstall myDex (so an update never loses it); delete the folder listed in the
 [handbook](https://josunlp.github.io/myDex/install/#where-your-data-lives) to remove it.
+Backups you saved yourself (e.g. in Downloads or a cloud folder) are separate files: neither
+uninstalling nor clearing app data removes them, so delete them yourself if you no longer want
+them.
 
 ## This website
 The handbook on GitHub Pages is a static site without cookies or analytics of its own; GitHub's

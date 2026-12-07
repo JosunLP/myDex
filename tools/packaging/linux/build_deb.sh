@@ -42,8 +42,25 @@ Comment: Unofficial fan project. Pokémon and all related names are trademarks
  $HOMEPAGE/tree/main/data/license_inventory
 
 Files: *
-Copyright: The myDex authors
-License: see $HOMEPAGE
+Copyright: 2026 The myDex authors
+License: Expat
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of this software and associated documentation files (the "Software"), to deal
+ in the Software without restriction, including without limitation the rights
+ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ copies of the Software, and to permit persons to whom the Software is
+ furnished to do so, subject to the following conditions:
+ .
+ The above copyright notice and this permission notice shall be included in all
+ copies or substantial portions of the Software.
+ .
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ SOFTWARE.
 COPY
 
 # Permissions as Debian expects them.
@@ -59,7 +76,8 @@ if command -v dpkg-shlibdeps >/dev/null; then
   printf 'Source: %s\n\nPackage: %s\nArchitecture: any\n' "$PKG_NAME" "$PKG_NAME" > "$work/debian/control"
   mapfile -t elves < <(find "$root/opt/$PKG_NAME" -type f \( -name '*.so*' -o -name "$BINARY" \))
   depends="$(cd "$work" && dpkg-shlibdeps -O --ignore-missing-info \
-    -l"$root/opt/$PKG_NAME/lib" "${elves[@]}" 2>/dev/null | sed -n 's/^shlibs:Depends=//p')"
+    -l"$root/opt/$PKG_NAME/lib" "${elves[@]}" | sed -n 's/^shlibs:Depends=//p')" ||
+    { echo "dpkg-shlibdeps failed; using the fallback dependency list" >&2; depends=""; }
 fi
 if [[ -z "$depends" ]]; then
   depends="libc6 (>= 2.35), libgtk-3-0t64 | libgtk-3-0, libglib2.0-0t64 | libglib2.0-0, libstdc++6"

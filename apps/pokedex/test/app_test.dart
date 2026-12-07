@@ -1662,6 +1662,25 @@ void main() {
     await tester.tap(find.text('Jetzt abgleichen'));
     await tester.pumpAndSettle();
     expect(await caught('charmander'), isTrue);
+
+    // Deleting the server data with automatic sync on: automatic runs stop
+    // first, so nothing is uploaded again afterwards.
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    final wipe = find.text('Meine Daten auf dem Server löschen');
+    await tester.ensureVisible(wipe);
+    await tester.tap(wipe);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Löschen'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(minutes: 5));
+    await tester.pumpAndSettle();
+    final left = h.syncCore
+        .handle('konto', const SyncRequest(since: 0, changes: []))
+        .changes;
+    expect(left, isEmpty);
+    expect(find.text('Verbinden'), findsOneWidget);
+    expect(await h.syncConfig.load(), isNull);
   });
 
   testWidgets('gallery: sprites per game, header image follows the game', (

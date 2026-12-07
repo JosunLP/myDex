@@ -16,8 +16,9 @@ The sync password encrypts everything before it leaves the device (PBKDF2 + AES-
   “The sync password does not match the one used on your other devices.”
 - It is never stored or sent – only keys derived from it stay on the device.
 - **It cannot be recovered.** If you lose it: on a connected device choose
-  **Delete my data on the server**, then connect again with a new password. Your devices keep
-  their data and upload it again.
+  **Delete my data on the server**, then connect again with a new password. Then, on **every
+  other device**, choose **Disconnect** and connect again with the same new password. All
+  devices keep their data and upload it when they connect again.
 
 ## Further devices
 
@@ -47,5 +48,6 @@ or “Needs attention”.
 ## Disconnect
 
 **Disconnect** stops syncing on this device; its data stays. **Delete my data on the server**
-removes the account's data from the server and disconnects this device; other devices upload
-their data again on their next sync.
+removes the account's data from the server and disconnects this device. Devices that stay
+connected do **not** upload their unchanged data by themselves: disconnect each of them and
+connect it again – that sends everything it has.

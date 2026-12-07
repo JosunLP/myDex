@@ -4,15 +4,19 @@
 
 ## Collection
 
-Mark Pokémon as **seen**, **caught** or **shiny** – on the Pokémon page or with the check mark in
-the list. Marks belong to the selected game, or to the International list when no game is
-selected.
+Mark Pokémon as **seen**, **caught** or **shiny** on the Pokémon page. The check mark in the
+list marks a Pokémon as **caught** (which also counts it as seen); to mark one only as seen, use
+**Seen** on its page. Marks belong to the selected game, or to the International list when no
+game is selected.
 
-The Collection section shows your progress and offers three views:
+The Collection section shows your progress. With a game selected it offers:
 
-- **This game** / **International** – the checklist of the current context.
+- **This game** – the checklist of that game.
+- **International** – your cross-game list, kept separately from the game lists.
 - **All games combined** – read-only: in which games you caught a Pokémon and when first.
-- **Shiny collection** – the same lists for shiny catches.
+
+Without a game, the first view is **International**. The **Shiny collection** switch shows the
+same lists for shiny catches.
 
 The Dex filter combines types (any or all), generations and collection status; save frequent
 combinations as presets.

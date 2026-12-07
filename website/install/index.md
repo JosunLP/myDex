@@ -14,7 +14,7 @@ Every release contains, for each platform, an installable package and a portable
 | [Linux](./linux) | `.deb` / APT repository | `.AppImage`, `.tar.gz` | `apt upgrade`, or a new AppImage |
 | [Android](./android) | `.apk` (“mydex” offline, “mydex-sync”) | – | New APK, e.g. via Obtainium |
 
-`SHA256SUMS` in each release lists the checksum of every file:
+`SHA256SUMS` in each release lists the checksum of every package file (`mydex…`):
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS

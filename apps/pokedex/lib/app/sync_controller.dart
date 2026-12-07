@@ -57,6 +57,7 @@ class SyncStatus {
     this.lastReport,
     this.autoPaused = false,
     this.retryIn,
+    this.retryAt,
   });
 
   /// `null` = not connected.
@@ -75,6 +76,9 @@ class SyncStatus {
   /// Automatic retry after a temporary failure, `null` = none planned.
   final Duration? retryIn;
 
+  /// When that retry starts (for a countdown).
+  final DateTime? retryAt;
+
   bool get connected => config != null;
   bool get autoSync => config?.autoSync ?? false;
 }
@@ -83,6 +87,16 @@ class SyncController extends Notifier<SyncStatus> {
   StreamSubscription<void>? _changes;
   AppLifecycleListener? _lifecycle;
   late AutoSyncScheduler _scheduler;
+
+  /// Serialises changes of the stored connection (setting saves, disconnect)
+  /// so a late save cannot bring back a connection that was just removed.
+  Future<void> _connectionOps = Future.value();
+
+  Future<T> _exclusive<T>(Future<T> Function() op) {
+    final result = _connectionOps.then((_) => op());
+    _connectionOps = result.then<void>((_) {}, onError: (_) {});
+    return result;
+  }
 
   SyncClient get _client => ref.read(appStorageProvider).sync;
   SyncConfigStore get _store => ref.read(appStorageProvider).syncConfig;
@@ -102,7 +116,9 @@ class SyncController extends Notifier<SyncStatus> {
     });
     _changes = _client.localChanges.listen((_) {
       _scheduler.localChange();
-      if (ref.mounted && state.connected) state = _status(error: state.error);
+      if (ref.mounted && state.connected) {
+        state = _status(error: state.error, syncing: state.syncing);
+      }
     });
     unawaited(_restore());
     return const SyncStatus();
@@ -122,8 +138,8 @@ class SyncController extends Notifier<SyncStatus> {
 
   void _schedulerChanged(AutoSyncState auto) {
     if (!ref.mounted || !state.connected) return;
-    final retryIn = auto.failures > 0 ? auto.nextRun : null;
-    if (auto.paused == state.autoPaused && retryIn == state.retryIn) return;
+    final retryAt = auto.failures > 0 ? auto.nextRunAt : null;
+    if (auto.paused == state.autoPaused && retryAt == state.retryAt) return;
     state = _status(error: state.error, syncing: state.syncing);
   }
 
@@ -150,20 +166,26 @@ class SyncController extends Notifier<SyncStatus> {
       lastReport: report ?? state.lastReport,
       autoPaused: auto.paused,
       retryIn: auto.failures > 0 ? auto.nextRun : null,
+      retryAt: auto.failures > 0 ? auto.nextRunAt : null,
     );
   }
 
   /// Switches automatic sync on or off; the outbox and "Sync now" are not
-  /// affected.
-  Future<void> setAutoSync(bool enabled) async {
+  /// affected. Throws if the setting cannot be saved (state unchanged).
+  Future<void> setAutoSync(bool enabled) => _exclusive(() async {
+    // Read inside the lock: a disconnect before it leaves nothing to save.
     final config = state.config;
     if (config == null || config.autoSync == enabled) return;
     final updated = config.copyWith(autoSync: enabled);
     await _store.save(updated);
     if (!ref.mounted) return;
-    state = _status(config: updated, error: state.error);
+    state = _status(
+      config: updated,
+      error: state.error,
+      syncing: state.syncing,
+    );
     _scheduler.setEnabled(enabled);
-  }
+  });
 
   SyncTransport _base(SyncConfig config) =>
       ref.read(syncTransportFactoryProvider)(config.serverUrl, config.token);
@@ -239,7 +261,12 @@ class SyncController extends Notifier<SyncStatus> {
     state = _status(syncing: true, error: state.error);
     final transport = _transport(config);
     try {
-      final report = await _client.sync(transport);
+      // Automatic sync never sends in the background: a run that is going
+      // when the app leaves the foreground stops after its current round.
+      final report = await _client.sync(
+        transport,
+        keepGoing: () => _scheduler.state.active,
+      );
       if (!ref.mounted) return null;
       if (report.received > 0 || report.copies > 0 || report.conflicts > 0) {
         ref
@@ -263,20 +290,29 @@ class SyncController extends Notifier<SyncStatus> {
 
   /// Disconnects this device; with [wipeServer] all data of the account on
   /// the server is deleted first.
-  Future<String?> disconnect({bool wipeServer = false}) async {
+  Future<String?> disconnect({bool wipeServer = false}) =>
+      _exclusive(() => _disconnect(wipeServer));
+
+  Future<String?> _disconnect(bool wipeServer) async {
     final config = state.config;
+    // Nothing may upload while (or after) the server data is deleted: stop
+    // automatic runs and let a running one finish first.
+    _scheduler.setEnabled(false);
+    await _scheduler.idle;
     if (wipeServer && config != null) {
       final transport = _base(config);
       try {
         await transport.deleteAccountData();
       } on SyncProtocolException catch (e) {
-        state = _status(error: e.code);
+        if (ref.mounted) {
+          state = _status(error: e.code);
+          _scheduler.setEnabled(config.autoSync);
+        }
         return e.code;
       } finally {
         if (transport is HttpSyncTransport) transport.close();
       }
     }
-    _scheduler.setEnabled(false);
     await _client.disconnect();
     await _store.clear();
     await ref.read(appStorageProvider).syncAliases.clear();

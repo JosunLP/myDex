@@ -9,7 +9,9 @@ The overlay shows one of your teams as a browser source in OBS or another stream
 3. In OBS add a **Browser** source with that address.
 
 The page runs only on this computer (`127.0.0.1`) – nothing is reachable from the network. When
-you edit the team, also on your phone via [sync](../self-host/), the overlay updates within a
+you edit the team on this computer, the overlay updates within a second. An edit on your phone
+first has to reach this computer via [sync](../self-host/) – with **Sync automatically** within
+about a minute, otherwise after **Sync now** on both devices – and then shows up within a
 second. myDex cannot read the team from the game itself; you keep it up to date in Teams.
 
 Layout, names and more can be adjusted with URL parameters, listed in

@@ -1,6 +1,8 @@
 # Tests and checks
 
-CI (`.github/workflows/ci.yml`) runs exactly these; run them before opening a PR.
+These are the checks of the **Analysis and tests** job in CI (`.github/workflows/ci.yml`); run
+them **from the repository root** before opening a PR. CI additionally rebuilds the catalog and
+media packs (job “Reproducible catalog”) and builds the app for every platform.
 
 ```sh
 flutter pub get

@@ -4,14 +4,18 @@ Supported: Windows 10 and 11, 64-bit (x64).
 
 ## Install with the MSI
 
-1. Download `mydex-<version>-windows-x64.msi` from the release.
+1. Download `mydex-<version>-windows-x64.msi` from the release (without a signing certificate:
+   `mydex-<version>-windows-x64-unsigned.msi`).
 2. Double-click it and follow the short dialog.
 3. Start myDex from the Start menu. It also appears under **Settings → Apps → Installed apps**.
 
-Unattended installation (e.g. for scripts):
+Unattended installation (e.g. for scripts) – run it in an **administrator** terminal, the MSI
+installs for all users of the machine:
 
 ```powershell
 msiexec /i mydex-1.3.0-windows-x64.msi /qn
+# unsigned release:
+msiexec /i mydex-1.3.0-windows-x64-unsigned.msi /qn
 ```
 
 ## Install with WinGet

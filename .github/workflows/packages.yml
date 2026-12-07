@@ -160,12 +160,14 @@ jobs:
             --dart-define=MYDEX_CATALOG_KEY="$MYDEX_CATALOG_KEY" \
             --build-name ${{ needs.version.outputs.name }} \
             --build-number ${{ needs.version.outputs.number }}
+      # Signing secrets are used only for release builds; PR and manual runs
+      # always produce unsigned packages.
       - name: Signing
         id: sign
         shell: bash
         env:
-          PFX: ${{ secrets.WINDOWS_CERTIFICATE_PFX_BASE64 }}
-          PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          PFX: ${{ inputs.release && secrets.WINDOWS_CERTIFICATE_PFX_BASE64 || '' }}
+          PASSWORD: ${{ inputs.release && secrets.WINDOWS_CERTIFICATE_PASSWORD || '' }}
         run: |
           # All or nothing: a half-configured signature must not slip through.
           if [[ -n "$PFX" && -n "$PASSWORD" ]]; then
@@ -173,7 +175,7 @@ jobs:
             echo "suffix=" >> "$GITHUB_OUTPUT"
             echo "signed=true" >> "$GITHUB_OUTPUT"
           elif [[ -n "$PFX" || -n "$PASSWORD" ]]; then
-            echo "::error::Only part of the Windows signing secrets is set (docs/handbook/install/windows.md)."
+            echo "::error::Only part of the Windows signing secrets is set (website/develop/release.md)."
             exit 1
           else
             echo "::notice::No Windows signing certificate – packages are marked as unsigned."
@@ -184,10 +186,13 @@ jobs:
         if: steps.sign.outputs.signed == 'true'
         shell: pwsh
         env:
-          PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          PASSWORD: ${{ inputs.release && secrets.WINDOWS_CERTIFICATE_PASSWORD || '' }}
         run: |
           $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
-          & $signtool.FullName sign /f "$env:RUNNER_TEMP\cert.pfx" /p $env:PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 apps\pokedex\build\windows\x64\runner\Release\mydex_app.exe
+          $exe = 'apps\pokedex\build\windows\x64\runner\Release\mydex_app.exe'
+          & $signtool.FullName sign /f "$env:RUNNER_TEMP\cert.pfx" /p $env:PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $exe
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $signtool.FullName verify /pa $exe
           if ($LASTEXITCODE -ne 0) { exit 1 }
           "SIGNTOOL=$($signtool.FullName)" | Out-File -Append $env:GITHUB_ENV
       - name: WiX
@@ -210,7 +215,7 @@ jobs:
         if: steps.sign.outputs.signed == 'true'
         shell: pwsh
         env:
-          PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          PASSWORD: ${{ inputs.release && secrets.WINDOWS_CERTIFICATE_PASSWORD || '' }}
         run: |
           foreach ($msi in Get-ChildItem dist\*.msi) {
             & $env:SIGNTOOL sign /f "$env:RUNNER_TEMP\cert.pfx" /p $env:PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $msi.FullName
@@ -295,12 +300,12 @@ jobs:
             --build-number ${{ needs.version.outputs.number }}
       - name: Package (signed and notarized when configured)
         env:
-          MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
-          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-          MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          MACOS_CERTIFICATE_P12_BASE64: ${{ inputs.release && secrets.MACOS_CERTIFICATE_P12_BASE64 || '' }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ inputs.release && secrets.MACOS_CERTIFICATE_PASSWORD || '' }}
+          MACOS_SIGNING_IDENTITY: ${{ inputs.release && secrets.MACOS_SIGNING_IDENTITY || '' }}
+          APPLE_ID: ${{ inputs.release && secrets.APPLE_ID || '' }}
+          APPLE_TEAM_ID: ${{ inputs.release && secrets.APPLE_TEAM_ID || '' }}
+          APPLE_APP_PASSWORD: ${{ inputs.release && secrets.APPLE_APP_PASSWORD || '' }}
         run: |
           v=${{ needs.version.outputs.name }}
           app="$(ls -d apps/pokedex/build/macos/Build/Products/Release/*.app | head -1)"

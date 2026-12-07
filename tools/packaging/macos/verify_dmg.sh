@@ -5,12 +5,16 @@
 #
 # Always: the DMG mounts, holds myDex.app and an Applications link, the app
 # installs by copying, starts after the DMG is ejected and is still running
-# after a few seconds; replacing it with the same DMG keeps personal data.
+# after a few seconds; after replacing it with the same DMG (as an update
+# does) it starts again with its personal data still there.
 # "signed": additionally codesign --verify and Gatekeeper (spctl) on the
 # DMG and on the installed app, and a stapled notarization ticket.
 set -euo pipefail
 dmg="$1"; mode="$2"
 fail() { echo "FAILED: $*" >&2; exit 1; }
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+log="$tmp/smoke.log"
 
 mnt="$(mktemp -d)"
 hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$dmg" >/dev/null
@@ -37,11 +41,14 @@ fi
 
 exe="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
 container="$HOME/Library/Containers/io.github.josunlp.mydexApp"
-"$exe" >/tmp/mydex-smoke.log 2>&1 &
-pid=$!
-sleep 15
-kill -0 "$pid" 2>/dev/null || { cat /tmp/mydex-smoke.log; fail "app exited early"; }
-kill "$pid"; wait "$pid" 2>/dev/null || true
+start_app() {
+  "$exe" >"$log" 2>&1 &
+  local pid=$!
+  sleep 15
+  kill -0 "$pid" 2>/dev/null || { cat "$log"; fail "app exited early ($1)"; }
+  kill "$pid"; wait "$pid" 2>/dev/null || true
+}
+start_app "first start"
 
 # Replace the installed app (as an update would) and check the data stays.
 # Sandboxed app: Application Support inside its container.
@@ -53,6 +60,11 @@ hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$dmg" >/dev/null
 rm -rf "$app"
 ditto "$mnt/myDex.app" "$app"
 hdiutil detach "$mnt" >/dev/null
+before="$(cd "$data" && find . -type f | sort)"
+start_app "after replacing the app"
 grep -q 'keep me' "$data/upgrade-marker.txt" || fail "personal data lost when replacing the app"
+after="$(cd "$data" && find . -type f | sort)"
+missing="$(comm -23 <(echo "$before") <(echo "$after"))"
+[[ -z "$missing" ]] || fail "files of the profile gone after replacing the app: $missing"
 
-echo "OK: $dmg ($mode) installs, starts after eject, keeps data on replace."
+echo "OK: $dmg ($mode) installs, starts after eject, starts again with its data after replace."

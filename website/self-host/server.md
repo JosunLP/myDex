@@ -69,8 +69,14 @@ protocol version.
 
 ## Backups of the server
 
-Back up `/var/lib/mydex/sync.sqlite` (e.g. with `sqlite3 sync.sqlite ".backup copy.sqlite"`). It only
-holds encrypted records; without the sync password nobody – including you on the server – can read
+Back up `/var/lib/mydex/sync.sqlite`, e.g. as root (the service's state directory is not
+readable for other users):
+
+```sh
+sudo sqlite3 /var/lib/mydex/sync.sqlite ".backup /root/mydex-sync-$(date +%F).sqlite"
+```
+
+The database only holds encrypted records; without the sync password nobody – including you on the server – can read
 them. Your devices hold the readable data, so a lost server only means connecting again.
 
 Reference: [`tools/sync_server/README.md`](https://github.com/JosunLP/myDex/blob/main/tools/sync_server/README.md),

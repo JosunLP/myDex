@@ -45,6 +45,19 @@ class _SyncPageState extends ConsumerState<SyncPage> {
     }
   }
 
+  Future<void> _setAutoSync(SyncController controller, bool on) async {
+    final l10n = AppLocalizations.of(context);
+    try {
+      await controller.setAutoSync(on);
+    } on Object catch (e) {
+      debugPrint('Saving the auto-sync setting failed: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..removeCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.syncAutoSaveFailed)));
+    }
+  }
+
   Future<void> _wipe() async {
     final l10n = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
@@ -201,9 +214,10 @@ class _SyncPageState extends ConsumerState<SyncPage> {
             text: [
               l10n.syncError(status.error!),
               if (status.autoSync && status.autoPaused) l10n.syncAutoPaused,
-              if (status.autoSync && status.retryIn != null)
-                l10n.syncRetryIn(_roundUp(status.retryIn!)),
             ].join('\n'),
+            footer: status.autoSync && status.retryAt != null
+                ? _RetryCountdown(at: status.retryAt!)
+                : null,
           ),
         ],
         const SizedBox(height: Space.l),
@@ -215,7 +229,7 @@ class _SyncPageState extends ConsumerState<SyncPage> {
             value: status.autoSync,
             onChanged: busy && !status.syncing
                 ? null
-                : (on) => unawaited(controller.setAutoSync(on)),
+                : (on) => unawaited(_setAutoSync(controller, on)),
           ),
         ),
         const SizedBox(height: Space.l),
@@ -277,7 +291,44 @@ class _SyncPageState extends ConsumerState<SyncPage> {
 }
 
 /// Whole seconds, at least one.
-int _roundUp(Duration d) => (d.inMilliseconds / 1000).ceil().clamp(1, 1 << 30);
+/// Seconds until the next automatic attempt, counting down.
+class _RetryCountdown extends StatefulWidget {
+  const _RetryCountdown({required this.at});
+
+  final DateTime at;
+
+  @override
+  State<_RetryCountdown> createState() => _RetryCountdownState();
+}
+
+class _RetryCountdownState extends State<_RetryCountdown> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (widget.at.isAfter(DateTime.now())) {
+        setState(() {});
+      } else {
+        _tick?.cancel();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final left = widget.at.difference(DateTime.now());
+    final seconds = (left.inMilliseconds / 1000).ceil().clamp(0, 1 << 30);
+    return Text(AppLocalizations.of(context).syncRetryIn(seconds));
+  }
+}
 
 /// Connection, last sync and what is waiting, at a glance.
 class _SyncStatusCard extends StatelessWidget {
@@ -352,11 +403,13 @@ class _NoticeBox extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.text,
+    this.footer,
   });
 
   final IconData icon;
   final Color color;
   final String text;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -371,7 +424,12 @@ class _NoticeBox extends StatelessWidget {
       children: [
         Icon(icon, color: color),
         const SizedBox(width: Space.m),
-        Expanded(child: Text(text)),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Text(text), ?footer],
+          ),
+        ),
       ],
     ),
   );

@@ -9,8 +9,13 @@
 # Release.gpg). The public key is exported as
 # <repo-dir>/mydex-archive-keyring.gpg for `Signed-By`.
 #
+# The new indices are built and signed in a staging directory and only then
+# swapped in, so a failure (e.g. the key is missing) leaves the published
+# repository as it was. The key must be usable without a passphrase prompt
+# (a dedicated signing key; see website/develop/release.md).
+#
 # Serve <repo-dir> with any static web server; see the handbook
-# (docs/handbook/install/linux.md) for the client setup.
+# (website/install/linux.md) for the client setup.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 source "$here/common.sh"
@@ -27,10 +32,11 @@ for deb in "$@"; do
 done
 
 cd "$repo"
-rm -rf dists
+stage="$(mktemp -d "$PWD/.dists.XXXXXX")"
+trap 'rm -rf "$stage"' EXIT
 archs="$(for d in pool/main/m/"$PKG_NAME"/*.deb; do dpkg-deb -f "$d" Architecture; done | sort -u)"
 for a in $archs; do
-  dir="dists/stable/main/binary-$a"
+  dir="$stage/stable/main/binary-$a"
   mkdir -p "$dir"
   apt-ftparchive --arch "$a" packages pool > "$dir/Packages"
   gzip -9n < "$dir/Packages" > "$dir/Packages.gz"
@@ -44,10 +50,20 @@ apt-ftparchive \
   -o APT::FTPArchive::Release::Components=main \
   -o "APT::FTPArchive::Release::Architectures=$(echo $archs)" \
   -o "APT::FTPArchive::Release::Description=myDex (private releases)" \
-  release dists/stable > dists/stable/Release
+  release "$stage/stable" > "$stage/Release"
+mv "$stage/Release" "$stage/stable/Release"
 
-rm -f dists/stable/InRelease dists/stable/Release.gpg
-gpg --batch --yes --local-user "$key" --clearsign -o dists/stable/InRelease dists/stable/Release
-gpg --batch --yes --local-user "$key" -abs -o dists/stable/Release.gpg dists/stable/Release
-gpg --batch --yes --export "$key" > mydex-archive-keyring.gpg
+gpg --batch --yes --pinentry-mode error --local-user "$key" \
+  --clearsign -o "$stage/stable/InRelease" "$stage/stable/Release"
+gpg --batch --yes --pinentry-mode error --local-user "$key" \
+  -abs -o "$stage/stable/Release.gpg" "$stage/stable/Release"
+gpg --batch --yes --export "$key" > "$stage/keyring.gpg"
+
+# Everything generated and signed: publish.
+rm -rf dists.old
+if [[ -d dists ]]; then mv dists dists.old; fi
+mkdir dists
+mv "$stage/stable" dists/stable
+mv "$stage/keyring.gpg" mydex-archive-keyring.gpg
+rm -rf dists.old
 echo "$repo"
