@@ -30,13 +30,17 @@ mkdir -p "$repo/pool/main/m/$PKG_NAME"
 # A published file never changes: the old indices still list its checksum.
 # Adding the identical file again is fine, a different one under the same
 # name is refused (build a new version instead).
+# All files are checked before the first one is copied.
 for deb in "$@"; do
   target="$repo/pool/main/m/$PKG_NAME/$(basename "$deb")"
-  if [[ -e "$target" ]]; then
-    cmp -s "$deb" "$target" || { echo "$target exists with different content – refusing to replace it" >&2; exit 1; }
-  else
-    cp "$deb" "$target"
+  if [[ -e "$target" ]] && ! cmp -s "$deb" "$target"; then
+    echo "$target exists with different content – refusing to replace it" >&2
+    exit 1
   fi
+done
+for deb in "$@"; do
+  target="$repo/pool/main/m/$PKG_NAME/$(basename "$deb")"
+  [[ -e "$target" ]] || cp "$deb" "$target"
 done
 
 cd "$repo"
