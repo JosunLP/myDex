@@ -15,7 +15,10 @@ Only when you trigger it yourself:
 - **Sync (optional):** collection, teams and filter presets are sent via HTTPS to a server whose
   address you enter – usually your own. Before that they are encrypted on the device with your
   sync passphrase (AES-256-GCM, end-to-end); the server only sees encrypted records, their
-  number and modification times. “Delete my data on the server” removes them there. On Android,
+  number and modification times. “Delete my data on the server” removes them there. Without
+  “Sync automatically” data is only exchanged when you tap “Sync now”; with it, while the app is
+  open, shortly after your changes and about once a minute to fetch changes from your other
+  devices – never in the background. On Android,
   sync is only available in the “myDex Sync” edition; the default edition has no internet
   permission.
 - **Catalog updates (optional):** editions with sync can download a signed catalog update from
@@ -32,4 +35,11 @@ Only when you trigger it yourself:
   stream overlay on `127.0.0.1`), user-selected files.
 
 ## Deletion
-Uninstalling the app or clearing its data removes everything from the device.
+On Android and iOS, uninstalling the app or clearing its data removes everything from the
+device. On computers your data lives in your user profile and is kept when you update or
+uninstall myDex (so an update never loses it); delete the folder listed in the
+[handbook](https://josunlp.github.io/myDex/install/#where-your-data-lives) to remove it.
+
+## This website
+The handbook on GitHub Pages is a static site without cookies or analytics of its own; GitHub's
+privacy statement applies to the hosting.

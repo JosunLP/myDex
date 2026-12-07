@@ -6,6 +6,26 @@ version; the release workflow takes that section as release notes.
 
 ## [Unreleased]
 
+### Added
+- **Automatic sync (optional):** “Sync automatically” sends your changes shortly after you make
+  them and fetches changes from your other devices at start, when you return to the app and
+  every minute while it is open. One run at a time, longer pauses after network errors, and a
+  pause with a clear message when the access key or sync password is rejected. The sync page
+  shows the last sync, waiting changes and problems; the desktop sidebar shows the state.
+  Off for new connections; existing connections keep sending changes automatically (ADR 0019).
+- **Desktop packages:** Windows MSI with Start menu entry and a WinGet manifest; macOS DMG
+  (universal); Linux `.deb`, AppImage and a signed APT repository. Each package is installed,
+  started, upgraded and removed in CI; signing is all or nothing, unsigned files are named
+  `…-unsigned` (ADR 0020).
+- **Handbook** at https://josunlp.github.io/myDex/ – using myDex, installing, self-hosting sync,
+  contributing – with search; plus project status, contributing guide and issue templates.
+
+### Changed
+- Dex list rows carry a soft wash in the artwork colour; the selected Pokémon on computers is
+  highlighted calmly with an accent bar instead of a solid block. The collection list uses
+  quieter numbers and marks caught Pokémon.
+- The Linux desktop entry lists one main category, so myDex appears exactly once in menus.
+
 ## [1.2.0] – 2026-12-01
 
 Every game now has its own Pokédex: the Dex follows the game's regional order and numbers, and

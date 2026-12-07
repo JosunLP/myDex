@@ -19,11 +19,19 @@ For the release being prepared see the checklist `X.Y.Z.md` in this folder (curr
 4. The “Release” workflow builds everything and creates a **draft release**:
    - `mydex-X.Y.Z-android.apk` (flavor “offline”, no permissions)
    - `mydex-sync-X.Y.Z-android.apk` (flavor “sync”, internet only)
-   - `mydex-X.Y.Z-linux-x64.tar.gz`, `mydex-X.Y.Z-windows-x64.zip`, `mydex-X.Y.Z-macos.zip`
+   - Windows: `mydex-X.Y.Z-windows-x64.msi`, `mydex-X.Y.Z-windows-x64.zip`,
+     `mydex-X.Y.Z-winget-manifest.zip` (suffix `-unsigned` without a certificate)
+   - macOS: `mydex-X.Y.Z-macos-universal.dmg`, `mydex-X.Y.Z-macos.zip` (suffix `-unsigned`
+     without Apple secrets)
+   - Linux: `mydex_X.Y.Z_amd64.deb`, `mydex-X.Y.Z-x86_64.AppImage`, `mydex-X.Y.Z-linux-x64.tar.gz`,
+     `mydex-apt-repo-X.Y.Z.tar.gz` (only with `MYDEX_APT_SIGNING_KEY`)
    - `mydex-sync-server-X.Y.Z-linux-x64.tar.gz`
    - `mydex-catalog-update-X.Y.Z.tar.gz` (only with a signing key, see below)
    - `SHA256SUMS`, `android-certificates.txt`
-5. Acceptance according to `grapheneos-acceptance.md` with the draft APK.
+5. Acceptance according to `grapheneos-acceptance.md` with the draft APK. The desktop packages
+   were already installed, started, upgraded and removed by the package workflow; on a real
+   machine additionally check the interactive MSI dialog and the Start menu, opening the DMG in
+   the Finder, and the menu entry of the `.deb` in a desktop session.
 6. Publish the draft release on GitHub.
 
 Version numbers: `X.Y.Z` from the tag; Android `versionCode` = `X·100000 + Y·1000 + Z`.
@@ -82,9 +90,14 @@ dart run tools/data_pipeline/bin/data_pipeline.dart sign-update \
   --key catalog-signing.key --out /var/lib/mydex/catalog
 ```
 
+## Desktop signing and the APT repository
+Secrets, stable identities and the APT repository are described in the handbook:
+[Packages and releases](https://josunlp.github.io/myDex/develop/release). Per platform all
+secrets or none: partly configured signing fails the release, none produces `-unsigned` files.
+
 ## Not automated
 - **iOS:** needs an Apple developer account (signing, TestFlight/App Store).
-- **macOS:** the package is not signed/notarized; Gatekeeper asks on first launch.
-- **Windows:** not signed; SmartScreen may warn.
+- **macOS / Windows signing:** needs a Developer ID / code signing certificate in the secrets;
+  until then Gatekeeper and SmartScreen ask on first launch.
 - **Distribution:** myDex is a private app. Releases are GitHub releases (install the APK
   directly, e.g. via Obtainium); no store or F-Droid publication.

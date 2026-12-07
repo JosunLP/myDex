@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability (private)
+    url: https://github.com/JosunLP/myDex/security/advisories/new
+    about: Please report security problems privately, not as a public issue.
+  - name: Handbook
+    url: https://josunlp.github.io/myDex/
+    about: How to use myDex, sync your devices and contribute.
