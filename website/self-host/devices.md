@@ -15,13 +15,18 @@ The sync password encrypts everything before it leaves the device (PBKDF2 + AES-
 - Use **the same password on every device** of the account. A different one is refused with
   “The sync password does not match the one used on your other devices.”
 - It is never stored or sent – only keys derived from it stay on the device.
-- **It cannot be recovered.** If you lose it: on a connected device choose
-  **Delete my data on the server**, then connect again with a new password. Then, on **every
-  other device**, choose **Disconnect** and connect again with the same new password. All
-  devices keep their data and upload it when they connect again. Before you delete the server
-  data, tap **Sync now** on every device that still has changes not sent yet (e.g. a team
-  deleted offline): **Disconnect** discards them, and a deleted team could otherwise come back
-  from another device's copy.
+- **It cannot be recovered.** If you lose it, start over with a new password. All devices keep
+  their data and upload it when they connect again, so first bring them to the same state:
+  1. Tap **Sync now** on every device with changes not sent yet (e.g. a team deleted offline),
+     then on **every** device once more so all receive them. Resolve any
+     [conflict copies](./conflicts) and make no further edits until step 3 is done.
+  2. On one device choose **Delete my data on the server**, then connect again with a new
+     password.
+  3. On **every other device** choose **Disconnect** and connect again with the same new
+     password.
+
+  **Disconnect** discards changes not sent yet. A device that could not sync before the wipe
+  uploads its older copy when it connects again – e.g. a team deleted elsewhere comes back.
 
 ## Further devices
 
