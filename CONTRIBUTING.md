@@ -55,6 +55,10 @@ and `dart test` in every package you touched.
 
 ## Rights
 
+The code is licensed under the [MIT License](LICENSE). By opening a pull request you agree that
+your contribution is licensed under it as well. That covers code and documentation only – data,
+images and fonts keep their own licenses.
+
 Do not add game artwork, screenshots with Pokémon images or copied texts to the repository or
 the handbook. Images exist only inside the private app (`data/license_inventory/`).
 

@@ -28,8 +28,9 @@ unsigned). One Flutter/Dart codebase, no account, no tracking – and everything
   automatic) and a **stream overlay** for OBS.
 
 > Unofficial fan project – not affiliated with Nintendo, Game Freak or The Pokémon Company.
-> myDex is a private app; there is no public download. Code, data and images have separate rights:
-> see [Rights and notices](https://josunlp.github.io/myDex/legal) and `data/license_inventory/`.
+> myDex is a private app; there is no public download. The **code** is licensed under the
+> [MIT License](LICENSE); data, images and fonts keep their own licenses – see
+> [Rights and notices](https://josunlp.github.io/myDex/legal) and `data/license_inventory/`.
 
 ## Where to start
 

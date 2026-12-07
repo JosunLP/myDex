@@ -10,4 +10,4 @@ any of its content ends up in a catalog or media pack.
 | PokéAPI flavor/effect texts | Pokédex, move and ability texts | BSD-3-Clause | game texts are copyrighted by their owners; effect texts to be reviewed separately | – | open | not imported |
 | Plus Jakarta Sans (Tokotype), via `@expo-google-fonts/plus-jakarta-sans` 0.4.2 | UI typeface, weights 400–800 (`apps/pokedex/assets/fonts`; handbook: `website/public/fonts`) | – | – | SIL Open Font License 1.1 | yes, with license notice (shown in the app) | reviewed |
 | JetBrains Mono (JetBrains), via `@expo-google-fonts/jetbrains-mono` 0.4.1 | Digital Pokédex numbers, weight 700 (app and handbook) | – | – | SIL Open Font License 1.1 | yes, with license notice (shown in the app) | reviewed |
-| myDex logo and app icons | Own work, drawn in code (`apps/pokedex/lib/brand`) | project license | – | own | yes | own |
+| myDex logo and app icons | Own work, drawn in code (`apps/pokedex/lib/brand`) | MIT (project license, `LICENSE`) | – | own | yes | own |

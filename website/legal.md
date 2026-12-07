@@ -13,7 +13,7 @@ source is [`data/license_inventory/`](https://github.com/JosunLP/myDex/tree/main
 
 | Kind | Rights |
 |---|---|
-| **Code** of this repository | © The myDex authors. The repository has no open-source licence; reading and contributing via pull requests is welcome, other use needs permission. |
+| **Code** of this repository | © The myDex authors, [MIT License](https://github.com/JosunLP/myDex/blob/main/LICENSE) – use, change and share it, keeping the copyright and licence notice. Covers the code, the documentation and the logo drawn in code; not the data, images, fonts and names below. |
 | **Catalog data** (names, stats, moves, locations …) | From [PokéAPI](https://github.com/PokeAPI/pokeapi), BSD-3-Clause; names are trademarks of their owners. |
 | **Images** (sprites, artwork) | © Nintendo / Game Freak / The Pokémon Company. Used only inside the private app; **not published on this website or in the repository's documentation**. |
 | **Fonts** | Plus Jakarta Sans and JetBrains Mono, SIL Open Font License 1.1 ([licence](/fonts/PlusJakartaSans-OFL.txt), [licence](/fonts/JetBrainsMono-OFL.txt)). |

@@ -72,7 +72,7 @@ export default defineConfig({
     footer: {
       message:
         'Unofficial fan project – not affiliated with Nintendo, Game Freak or The Pokémon Company. <a href="/myDex/legal">Rights and notices</a>',
-      copyright: 'Code, data and images have separate rights – see Rights and notices.',
+      copyright: 'Code under the MIT License; data, images and fonts keep their own licences – see Rights and notices.',
     },
     outline: { level: [2, 3] },
   },

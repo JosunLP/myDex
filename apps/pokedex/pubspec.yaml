@@ -55,6 +55,7 @@ flutter:
   assets:
     - assets/catalog/catalog.manifest.json
     - assets/catalog/catalog.sqlite.gz
+    - assets/licenses/mydex.txt
     - assets/licenses/pokeapi.txt
     - assets/licenses/sprites.txt
     - assets/licenses/plus_jakarta_sans.txt
