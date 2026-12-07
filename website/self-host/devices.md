@@ -19,7 +19,9 @@ The sync password encrypts everything before it leaves the device (PBKDF2 + AES-
   their data and upload it when they connect again, so first bring them to the same state:
   1. Tap **Sync now** on every device with changes not sent yet (e.g. a team deleted offline),
      then on **every** device once more so all receive them. Resolve any
-     [conflict copies](./conflicts) and make no further edits until step 3 is done.
+     [conflict copies](./conflicts) – that is a change too, so sync that device and then every
+     device again. Repeat until a round brings no new conflicts and no device shows changes
+     waiting to be sent. Make no further edits until step 3 is done.
   2. On one device choose **Delete my data on the server**, then connect again with a new
      password.
   3. On **every other device** choose **Disconnect** and connect again with the same new
