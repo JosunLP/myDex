@@ -272,7 +272,7 @@
   "syncError": "{error, select, unauthorized{La clave de acceso no es válida.} insecureConnection{Solo se permiten conexiones HTTPS (salvo a este dispositivo).} network{No se puede acceder al servidor. Los cambios se guardan y se enviarán más tarde.} tooLarge{Demasiados datos para una solicitud.} unsupportedProtocol{El servidor usa otra versión.} invalidRequest{La dirección del servidor no es válida.} notFound{No hay ningún servidor de sincronización de myDex en esta dirección.} wrongPassphrase{La contraseña de sincronización no coincide con la de tus otros dispositivos.} passphraseTooShort{La contraseña de sincronización necesita al menos 8 caracteres.} other{El servidor informa de un error. Los cambios se conservan.}}",
   "syncConflictLabel": "conflicto",
   "helpSyncTitle": "Sincronización (opcional)",
-  "helpSyncBody": "La sincronización usa tu propio servidor: instala el servidor de sincronización de myDex (consulta la documentación del proyecto), crea una cuenta e introduce la dirección y la clave de acceso en Más → Sincronización. Los cambios se envían automáticamente unos segundos después. Todos los datos sincronizados se cifran de extremo a extremo con tu contraseña de sincronización; usa la misma en cada dispositivo. Si dos dispositivos cambian el mismo equipo o la misma plantilla, se conservan ambas versiones: una como copia marcada como «conflicto». En las marcas de la colección gana el cambio más reciente. En Android, la sincronización solo está en la edición «sync»; la edición estándar no tiene permiso de internet.",
+  "helpSyncBody": "La sincronización usa tu propio servidor: instala el servidor de sincronización de myDex (consulta la documentación del proyecto), crea una cuenta e introduce la dirección y la clave de acceso en Más → Sincronización. «Sincronizar ahora» sincroniza cuando quieras; con «Sincronizar automáticamente» tus cambios se envían poco después y los de tus otros dispositivos llegan cada minuto mientras la app está abierta. Todos los datos sincronizados se cifran de extremo a extremo con tu contraseña de sincronización; usa la misma en cada dispositivo. Si dos dispositivos cambian el mismo equipo o la misma plantilla, se conservan ambas versiones: una como copia marcada como «conflicto». En las marcas de la colección gana el cambio más reciente. En Android, la sincronización solo está en la edición «sync»; la edición estándar no tiene permiso de internet.",
   "sectionGallery": "Galería",
   "galleryDefault": "Estándar",
   "galleryEmpty": "No hay imágenes de esta forma.",
@@ -376,5 +376,12 @@
   "helpPokedexTitle": "Pokédex regionales",
   "helpPokedexBody": "En un juego, la Dex muestra la Pokédex propia de ese juego con su orden y sus números, p. ej. Paldea, Noroteo y Arándano en Escarlata/Púrpura o las tres Pokédex de Kalos en X/Y. «Todos en el juego» añade todos los Pokémon que puedes tener en el juego, incluidos los que solo se obtienen por intercambio o transferencia, ordenados por número nacional. La página del Pokémon muestra el número nacional y los regionales.",
   "helpOverlayTitle": "Overlay para stream (OBS)",
-  "helpOverlayBody": "En ordenadores, Más → Overlay para stream inicia una pequeña página a la que solo puede acceder este ordenador. Añade su dirección en OBS como fuente de navegador para mostrar uno de tus equipos en directo; los cambios, también desde el móvil mediante sincronización, aparecen en un segundo. myDex no puede leer el equipo del propio juego; lo mantienes al día en la sección Equipos."
+  "helpOverlayBody": "En ordenadores, Más → Overlay para stream inicia una pequeña página a la que solo puede acceder este ordenador. Añade su dirección en OBS como fuente de navegador para mostrar uno de tus equipos en directo; los cambios, también desde el móvil mediante sincronización, aparecen en un segundo. myDex no puede leer el equipo del propio juego; lo mantienes al día en la sección Equipos.",
+  "syncAuto": "Sincronizar automáticamente",
+  "syncAutoHint": "Mientras myDex está abierto: poco después de tus cambios, al volver a la app y cada minuto para los cambios de tus otros dispositivos.",
+  "syncAutoPaused": "La sincronización automática está en pausa hasta que se solucione. «Sincronizar ahora» lo vuelve a intentar.",
+  "syncRetryIn": "Próximo intento automático en {seconds} s.",
+  "syncNothingPending": "Ningún cambio pendiente",
+  "syncStateOk": "Conectado",
+  "syncStateProblem": "Requiere atención"
 }

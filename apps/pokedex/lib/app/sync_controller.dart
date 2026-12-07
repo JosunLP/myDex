@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mydex_sync/mydex_sync.dart';
 
@@ -40,6 +41,11 @@ Future<SyncKey> _deriveInBackground(
   int iterations,
 ) => Isolate.run(() => SyncKey.derive(passphrase, salt, iterations));
 
+/// Timing of automatic sync runs; shorter in tests.
+final autoSyncTimingProvider = Provider<AutoSyncTiming>(
+  (ref) => const AutoSyncTiming(),
+);
+
 @immutable
 class SyncStatus {
   const SyncStatus({
@@ -49,6 +55,8 @@ class SyncStatus {
     this.pending = 0,
     this.error,
     this.lastReport,
+    this.autoPaused = false,
+    this.retryIn,
   });
 
   /// `null` = not connected.
@@ -61,35 +69,69 @@ class SyncStatus {
   final String? error;
   final SyncReport? lastReport;
 
+  /// Automatic sync waits for the user (access key, password, address).
+  final bool autoPaused;
+
+  /// Automatic retry after a temporary failure, `null` = none planned.
+  final Duration? retryIn;
+
   bool get connected => config != null;
+  bool get autoSync => config?.autoSync ?? false;
 }
 
 class SyncController extends Notifier<SyncStatus> {
-  Timer? _debounce;
   StreamSubscription<void>? _changes;
-
-  /// Delay after a local change until the automatic sync.
-  static const debounce = Duration(seconds: 5);
+  AppLifecycleListener? _lifecycle;
+  late AutoSyncScheduler _scheduler;
 
   SyncClient get _client => ref.read(appStorageProvider).sync;
   SyncConfigStore get _store => ref.read(appStorageProvider).syncConfig;
 
   @override
   SyncStatus build() {
+    _scheduler = AutoSyncScheduler(
+      run: () async => classifySyncError(await _syncOnce()),
+      timing: ref.read(autoSyncTimingProvider),
+      onChange: _schedulerChanged,
+    );
+    _lifecycle = AppLifecycleListener(onStateChange: _lifecycleChanged);
     ref.onDispose(() {
-      _debounce?.cancel();
+      _scheduler.dispose();
+      _lifecycle?.dispose();
       _changes?.cancel();
     });
-    _changes = _client.localChanges.listen((_) => _schedule());
+    _changes = _client.localChanges.listen((_) {
+      _scheduler.localChange();
+      if (ref.mounted && state.connected) state = _status(error: state.error);
+    });
     unawaited(_restore());
     return const SyncStatus();
+  }
+
+  void _lifecycleChanged(AppLifecycleState lifecycle) {
+    switch (lifecycle) {
+      case AppLifecycleState.resumed:
+        _scheduler.foreground();
+      // "inactive" is only a lost focus on desktops; keep polling then.
+      case AppLifecycleState.hidden || AppLifecycleState.paused:
+        _scheduler.background();
+      case AppLifecycleState.inactive || AppLifecycleState.detached:
+        break;
+    }
+  }
+
+  void _schedulerChanged(AutoSyncState auto) {
+    if (!ref.mounted || !state.connected) return;
+    final retryIn = auto.failures > 0 ? auto.nextRun : null;
+    if (auto.paused == state.autoPaused && retryIn == state.retryIn) return;
+    state = _status(error: state.error, syncing: state.syncing);
   }
 
   Future<void> _restore() async {
     final config = await _store.load();
     if (!ref.mounted || config == null || !_client.connected) return;
     state = _status(config: config);
-    _schedule(const Duration(seconds: 2));
+    _scheduler.setEnabled(config.autoSync);
   }
 
   SyncStatus _status({
@@ -97,20 +139,30 @@ class SyncController extends Notifier<SyncStatus> {
     bool syncing = false,
     String? error,
     SyncReport? report,
-  }) => SyncStatus(
-    config: config ?? state.config,
-    syncing: syncing,
-    lastSync: _client.lastSync,
-    pending: _client.pending,
-    error: error,
-    lastReport: report ?? state.lastReport,
-  );
+  }) {
+    final auto = _scheduler.state;
+    return SyncStatus(
+      config: config ?? state.config,
+      syncing: syncing,
+      lastSync: _client.lastSync,
+      pending: _client.pending,
+      error: error,
+      lastReport: report ?? state.lastReport,
+      autoPaused: auto.paused,
+      retryIn: auto.failures > 0 ? auto.nextRun : null,
+    );
+  }
 
-  void _schedule([Duration delay = debounce]) {
-    if (!state.connected) return;
-    state = _status(error: state.error);
-    _debounce?.cancel();
-    _debounce = Timer(delay, () => unawaited(syncNow()));
+  /// Switches automatic sync on or off; the outbox and "Sync now" are not
+  /// affected.
+  Future<void> setAutoSync(bool enabled) async {
+    final config = state.config;
+    if (config == null || config.autoSync == enabled) return;
+    final updated = config.copyWith(autoSync: enabled);
+    await _store.save(updated);
+    if (!ref.mounted) return;
+    state = _status(config: updated, error: state.error);
+    _scheduler.setEnabled(enabled);
   }
 
   SyncTransport _base(SyncConfig config) =>
@@ -172,12 +224,19 @@ class SyncController extends Notifier<SyncStatus> {
     return error;
   }
 
-  /// Syncs now; returns an error code or `null`.
+  /// Syncs now ("Sync now"), also when automatic sync is off or paused;
+  /// shares a run that is already going. Returns an error code or `null`.
   Future<String?> syncNow() async {
+    if (state.config == null) return 'notConnected';
+    await _scheduler.runNow();
+    return ref.mounted ? state.error : null;
+  }
+
+  /// One run of the existing sync (ADR 0012/0014).
+  Future<String?> _syncOnce() async {
     final config = state.config;
     if (config == null) return 'notConnected';
-    _debounce?.cancel();
-    state = _status(syncing: true);
+    state = _status(syncing: true, error: state.error);
     final transport = _transport(config);
     try {
       final report = await _client.sync(transport);
@@ -217,7 +276,7 @@ class SyncController extends Notifier<SyncStatus> {
         if (transport is HttpSyncTransport) transport.close();
       }
     }
-    _debounce?.cancel();
+    _scheduler.setEnabled(false);
     await _client.disconnect();
     await _store.clear();
     await ref.read(appStorageProvider).syncAliases.clear();

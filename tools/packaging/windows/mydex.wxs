@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  myDex MSI (WiX Toolset 5). Built by build_msi.ps1, which generates the
+  file list (Files.wxs) from the Flutter release bundle.
+
+  Stable across all releases – never change them:
+  - UpgradeCode: identifies myDex for upgrades and for WinGet.
+  - Install folder and shortcut names.
+
+  Personal data lives in %APPDATA%\myDex\myDex and is not part of the
+  package: upgrades keep it, uninstalling does not delete it.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="myDex"
+           Manufacturer="The myDex authors"
+           Version="$(var.Version)"
+           UpgradeCode="b7e9b203-2ee0-46fe-8a64-0d4bd7ec4bc4"
+           Language="1033"
+           Scope="perMachine"
+           Compressed="yes">
+    <SummaryInformation Description="myDex – offline Pokédex" />
+
+    <!-- N → N+1 replaces the installed version; downgrades are refused. -->
+    <MajorUpgrade DowngradeErrorMessage="A newer version of myDex is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon" SourceFile="$(var.IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/JosunLP/myDex" />
+    <Property Id="ARPHELPLINK" Value="https://josunlp.github.io/myDex/" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="myDex" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="0f5d1c39-8d0b-4ae4-9a0b-0e8d7b3a1d55">
+        <Shortcut Id="AppShortcut"
+                  Name="myDex"
+                  Description="Offline Pokémon encyclopedia for every game"
+                  Target="[INSTALLFOLDER]mydex_app.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="AppIcon" />
+        <RegistryValue Root="HKLM" Key="Software\myDex" Name="StartMenuShortcut"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="myDex" Level="1">
+      <ComponentGroupRef Id="BundleFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseFile)" />
+    <ui:WixUI Id="WixUI_Minimal" />
+  </Package>
+</Wix>

@@ -1,0 +1,317 @@
+name: Packages
+
+# Builds and tests the desktop packages (issues #18, #19, #20):
+# - Linux: tarball, .deb, AppImage, signed APT repository (with a key)
+# - Windows: zip, MSI, WinGet manifest
+# - macOS: zip, DMG (signed and notarized with the Apple secrets)
+#
+# Called by the release workflow with the release version. Pull requests
+# that touch packaging run it as a check with the version from pubspec.yaml;
+# nothing is published from here.
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      number:
+        type: string
+        required: true
+      release:
+        description: Release build (catalog key, signing secrets, tagged URLs).
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - tools/packaging/**
+      - .github/workflows/packages.yml
+      - apps/pokedex/linux/**
+      - apps/pokedex/windows/**
+      - apps/pokedex/macos/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.47.8
+  # Pinned tools; update version and checksum together.
+  APPIMAGETOOL_URL: https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+  APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+  WIX_VERSION: 5.0.2
+  WINGET_SCHEMAS: https://raw.githubusercontent.com/microsoft/winget-cli/release-v1.9/schemas/JSON/manifests/v1.6.0
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.v.outputs.name }}
+      number: ${{ steps.v.outputs.number }}
+      next: ${{ steps.v.outputs.next }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        shell: bash
+        run: |
+          name="${{ inputs.version }}"
+          number="${{ inputs.number }}"
+          if [[ -z "$name" ]]; then
+            name="$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' apps/pokedex/pubspec.yaml)"
+            number="$(sed -n 's/^version: [0-9.]*+\([0-9]*\)/\1/p' apps/pokedex/pubspec.yaml)"
+          fi
+          IFS=. read -r major minor patch <<< "$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          # Only for the upgrade tests: a second package of the same build.
+          echo "next=$major.$minor.$((patch + 1))" >> "$GITHUB_OUTPUT"
+
+  linux:
+    name: Linux (deb, AppImage, APT)
+    needs: version
+    # The oldest supported system: packages built here run on Ubuntu 22.04+
+    # and Debian 12+ (glibc 2.35).
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libgtk-3-dev dpkg-dev apt-utils desktop-file-utils xvfb
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build
+        working-directory: apps/pokedex
+        env:
+          MYDEX_CATALOG_KEY: ${{ inputs.release && secrets.MYDEX_CATALOG_PUBLIC_KEY || '' }}
+        run: |
+          flutter build linux --release \
+            --dart-define=MYDEX_CATALOG_KEY="$MYDEX_CATALOG_KEY" \
+            --build-name ${{ needs.version.outputs.name }} \
+            --build-number ${{ needs.version.outputs.number }}
+      - name: appimagetool
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/appimagetool" "$APPIMAGETOOL_URL"
+          echo "$APPIMAGETOOL_SHA256  $RUNNER_TEMP/appimagetool" | sha256sum -c
+          chmod +x "$RUNNER_TEMP/appimagetool"
+          sudo apt-get install -y libfuse2
+      - name: Package
+        env:
+          APPIMAGETOOL: ${{ runner.temp }}/appimagetool
+        run: |
+          v=${{ needs.version.outputs.name }}
+          bundle=apps/pokedex/build/linux/x64/release/bundle
+          mkdir -p dist
+          tar -C "$bundle" -czf "dist/mydex-$v-linux-x64.tar.gz" .
+          tools/packaging/linux/build_deb.sh "$bundle" "$v" x64 dist
+          tools/packaging/linux/build_appimage.sh "$bundle" "$v" x64 dist
+      - name: Test – offline start (bundle and AppImage)
+        run: |
+          tools/packaging/linux/smoke_run.sh apps/pokedex/build/linux/x64/release/bundle/mydex_app
+          tools/packaging/linux/smoke_run.sh dist/mydex-*-x86_64.AppImage
+      - name: Test – APT install, upgrade N→N+1, data kept, removal
+        run: |
+          sudo tools/packaging/linux/test_apt_upgrade.sh \
+            apps/pokedex/build/linux/x64/release/bundle ${{ needs.version.outputs.name }}
+      - name: Signed APT repository
+        if: inputs.release
+        env:
+          APT_KEY: ${{ secrets.MYDEX_APT_SIGNING_KEY }}
+        run: |
+          if [[ -z "$APT_KEY" ]]; then
+            echo "No MYDEX_APT_SIGNING_KEY – no APT repository in this release."
+            exit 0
+          fi
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          printf '%s\n' "$APT_KEY" | gpg --batch --import
+          key="$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')"
+          v=${{ needs.version.outputs.name }}
+          tools/packaging/linux/build_apt_repo.sh "$RUNNER_TEMP/apt" "$key" dist/mydex_${v}_amd64.deb
+          tar -C "$RUNNER_TEMP/apt" -czf "dist/mydex-apt-repo-$v.tar.gz" .
+          rm -rf "$GNUPGHOME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/
+
+  windows:
+    name: Windows (MSI, WinGet)
+    needs: version
+    # windows-2025 ships with winget for the manifest checks.
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build
+        working-directory: apps/pokedex
+        shell: bash
+        env:
+          MYDEX_CATALOG_KEY: ${{ inputs.release && secrets.MYDEX_CATALOG_PUBLIC_KEY || '' }}
+        run: |
+          flutter build windows --release \
+            --dart-define=MYDEX_CATALOG_KEY="$MYDEX_CATALOG_KEY" \
+            --build-name ${{ needs.version.outputs.name }} \
+            --build-number ${{ needs.version.outputs.number }}
+      - name: Signing
+        id: sign
+        shell: bash
+        env:
+          PFX: ${{ secrets.WINDOWS_CERTIFICATE_PFX_BASE64 }}
+          PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          # All or nothing: a half-configured signature must not slip through.
+          if [[ -n "$PFX" && -n "$PASSWORD" ]]; then
+            echo "$PFX" | base64 -d > "$RUNNER_TEMP/cert.pfx"
+            echo "suffix=" >> "$GITHUB_OUTPUT"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          elif [[ -n "$PFX" || -n "$PASSWORD" ]]; then
+            echo "::error::Only part of the Windows signing secrets is set (docs/handbook/install/windows.md)."
+            exit 1
+          else
+            echo "::notice::No Windows signing certificate – packages are marked as unsigned."
+            echo "suffix=-unsigned" >> "$GITHUB_OUTPUT"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Sign executable
+        if: steps.sign.outputs.signed == 'true'
+        shell: pwsh
+        env:
+          PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
+          & $signtool.FullName sign /f "$env:RUNNER_TEMP\cert.pfx" /p $env:PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 apps\pokedex\build\windows\x64\runner\Release\mydex_app.exe
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          "SIGNTOOL=$($signtool.FullName)" | Out-File -Append $env:GITHUB_ENV
+      - name: WiX
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version $env:WIX_VERSION
+          wix extension add --global WixToolset.UI.wixext/$env:WIX_VERSION
+      - name: Package
+        shell: pwsh
+        run: |
+          $v = '${{ needs.version.outputs.name }}'
+          $suffix = '${{ steps.sign.outputs.suffix }}'
+          $release = 'apps\pokedex\build\windows\x64\runner\Release'
+          New-Item -ItemType Directory -Force dist, dist\test | Out-Null
+          Compress-Archive -Path "$release\*" -DestinationPath "dist\mydex-$v-windows-x64$suffix.zip"
+          ./tools/packaging/windows/build_msi.ps1 -Bundle $release -Version $v -Out dist -Suffix $suffix
+          # Same build as N+1, only for the upgrade test; not published.
+          ./tools/packaging/windows/build_msi.ps1 -Bundle $release -Version '${{ needs.version.outputs.next }}' -Out dist\test
+      - name: Sign MSI
+        if: steps.sign.outputs.signed == 'true'
+        shell: pwsh
+        env:
+          PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          foreach ($msi in Get-ChildItem dist\*.msi) {
+            & $env:SIGNTOOL sign /f "$env:RUNNER_TEMP\cert.pfx" /p $env:PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $msi.FullName
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            & $env:SIGNTOOL verify /pa $msi.FullName
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+          Remove-Item "$env:RUNNER_TEMP\cert.pfx"
+      - name: Test – install, start, upgrade N→N+1, uninstall
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem dist\*.msi | Select-Object -First 1).FullName
+          $next = (Get-ChildItem dist\test\*.msi | Select-Object -First 1).FullName
+          ./tools/packaging/windows/test_msi.ps1 -Msi $msi -Version '${{ needs.version.outputs.name }}' -NextMsi $next -NextVersion '${{ needs.version.outputs.next }}'
+      - name: WinGet manifest
+        shell: bash
+        run: |
+          v=${{ needs.version.outputs.name }}
+          msi="$(ls dist/*.msi | head -1)"
+          python tools/packaging/windows/make_winget_manifest.py --version "$v" --msi "$msi" \
+            --url "https://github.com/${{ github.repository }}/releases/download/v$v/$(basename "$msi")" \
+            --out dist/winget
+          # Local manifest for the install test, pointing at a local server.
+          python tools/packaging/windows/make_winget_manifest.py --version "$v" --msi "$msi" \
+            --url "http://127.0.0.1:8765/$(basename "$msi")" --out "$RUNNER_TEMP/winget-local"
+      - name: Test – WinGet manifest (schema, winget validate, winget install)
+        shell: pwsh
+        run: |
+          $v = '${{ needs.version.outputs.name }}'
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\schemas" | Out-Null
+          foreach ($k in 'version', 'installer', 'defaultLocale') {
+            Invoke-WebRequest "$env:WINGET_SCHEMAS/manifest.$k.1.6.0.json" -OutFile "$env:RUNNER_TEMP\schemas\manifest.$k.1.6.0.json"
+          }
+          python -m pip install --quiet jsonschema pyyaml
+          python tools/packaging/windows/validate_winget_manifest.py "dist/winget/$v" "$env:RUNNER_TEMP\schemas"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          winget validate --manifest "dist/winget/$v"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          winget settings --enable LocalManifestFiles
+          $server = Start-Process python -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', 'dist' -PassThru
+          Start-Sleep -Seconds 2
+          try {
+            winget install --manifest "$env:RUNNER_TEMP\winget-local\$v" --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            if (-not (Test-Path "$env:ProgramFiles\myDex\mydex_app.exe")) { throw 'winget install did not install myDex' }
+            winget uninstall --manifest "$env:RUNNER_TEMP\winget-local\$v" --silent --disable-interactivity
+          } finally {
+            Stop-Process -Id $server.Id -Force
+          }
+      - name: Remove test packages
+        shell: pwsh
+        run: Remove-Item -Recurse -Force dist\test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/
+
+  macos:
+    name: macOS (DMG)
+    needs: version
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build
+        working-directory: apps/pokedex
+        env:
+          MYDEX_CATALOG_KEY: ${{ inputs.release && secrets.MYDEX_CATALOG_PUBLIC_KEY || '' }}
+        run: |
+          flutter build macos --release \
+            --dart-define=MYDEX_CATALOG_KEY="$MYDEX_CATALOG_KEY" \
+            --build-name ${{ needs.version.outputs.name }} \
+            --build-number ${{ needs.version.outputs.number }}
+      - name: Package (signed and notarized when configured)
+        env:
+          MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          v=${{ needs.version.outputs.name }}
+          app="$(ls -d apps/pokedex/build/macos/Build/Products/Release/*.app | head -1)"
+          mkdir -p dist
+          if [[ -z "$MACOS_CERTIFICATE_P12_BASE64$MACOS_CERTIFICATE_PASSWORD$MACOS_SIGNING_IDENTITY$APPLE_ID$APPLE_TEAM_ID$APPLE_APP_PASSWORD" ]]; then
+            echo "::notice::No Apple signing secrets – the DMG is marked as unsigned."
+            dmg="$(tools/packaging/macos/build_dmg.sh "$app" "$v" dist -unsigned)"
+            tools/packaging/macos/verify_dmg.sh "$dmg" unsigned
+            ditto -c -k --keepParent "$app" "dist/mydex-$v-macos-unsigned.zip"
+          else
+            # Fails if only some secrets are set.
+            dmg="$(tools/packaging/macos/sign_and_notarize.sh "$app" "$v" dist)"
+            ditto -c -k --keepParent "$app" "dist/mydex-$v-macos.zip"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/

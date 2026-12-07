@@ -859,7 +859,7 @@
   },
   "syncConflictLabel": "conflict",
   "helpSyncTitle": "Sync (optional)",
-  "helpSyncBody": "Sync uses your own server: run the myDex sync server (see the project documentation), create an account and enter the address and access key under More → Sync. Changes are sent automatically a few seconds after you make them. All synced data is encrypted end-to-end with your sync password; use the same one on every device. If two devices change the same team or preset, both versions are kept – one as a copy marked \"conflict\". For collection marks, the newer change wins. On Android, sync is only available in the \"sync\" edition; the standard edition has no internet permission.",
+  "helpSyncBody": "Sync uses your own server: run the myDex sync server (see the project documentation), create an account and enter the address and access key under More → Sync. \"Sync now\" syncs on demand; switch on \"Sync automatically\" to send changes shortly after you make them and to receive changes from your other devices every minute while the app is open. All synced data is encrypted end-to-end with your sync password; use the same one on every device. If two devices change the same team or preset, both versions are kept – one as a copy marked \"conflict\". For collection marks, the newer change wins. On Android, sync is only available in the \"sync\" edition; the standard edition has no internet permission.",
   "sectionGallery": "Gallery",
   "galleryDefault": "Standard",
   "galleryEmpty": "No pictures for this form.",
@@ -1252,5 +1252,19 @@
   "helpPokedexTitle": "Regional Pokédexes",
   "helpPokedexBody": "In a game, the Dex shows that game's own Pokédex with its order and numbers – e.g. Paldea, Kitakami and Blueberry in Scarlet/Violet or the three Kalos Pokédexes in X/Y. \"All in game\" adds every Pokémon you can have in the game, including those only obtainable by trade or transfer, sorted by national number. The Pokémon page shows both the national and the regional numbers.",
   "helpOverlayTitle": "Stream overlay (OBS)",
-  "helpOverlayBody": "On computers, More → Stream overlay starts a small page that only this computer can reach. Add its address in OBS as a browser source to show one of your teams live; changes – also from your phone via sync – appear within a second. myDex cannot read the team from the game itself; you keep it up to date in the Teams section."
+  "helpOverlayBody": "On computers, More → Stream overlay starts a small page that only this computer can reach. Add its address in OBS as a browser source to show one of your teams live; changes – also from your phone via sync – appear within a second. myDex cannot read the team from the game itself; you keep it up to date in the Teams section.",
+  "syncAuto": "Sync automatically",
+  "syncAutoHint": "While myDex is open: shortly after your changes, when you return to the app and every minute for changes from your other devices.",
+  "syncAutoPaused": "Automatic sync is paused until this is fixed. \"Sync now\" tries again.",
+  "syncRetryIn": "Next automatic attempt in {seconds} s.",
+  "@syncRetryIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "syncNothingPending": "No changes waiting",
+  "syncStateOk": "Connected",
+  "syncStateProblem": "Needs attention"
 }
