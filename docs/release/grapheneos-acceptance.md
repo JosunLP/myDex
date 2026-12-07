@@ -47,6 +47,9 @@ UI texts are quoted in English; the app follows the system language.
 | 5 | Revoke the network permission in GrapheneOS, change a team | Error “The server cannot be reached”, change stays pending |
 | 6 | Grant the permission again, “Sync now” | The change is sent |
 | 7 | “More” → “Data status and coverage” → “Check” (with a catalog update on the server) | Catalog is updated or reported as up to date |
+| 8 | Sync page: switch on “Sync automatically”; mark a Pokémon as caught on a second device, keep this app open | The catch arrives within about a minute without tapping anything |
+| 9 | Send the app to the background for two minutes, change something on the second device, open the app again | The change arrives right after returning, without tapping anything |
+| 10 | “Sync now” | “Everything sent and received” under the last report |
 
 ## Log
 | Version | Date | Device / GrapheneOS build | Result | Notes |

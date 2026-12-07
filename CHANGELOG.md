@@ -6,6 +6,20 @@ version; the release workflow takes that section as release notes.
 
 ## [Unreleased]
 
+## [1.3.0] – 2026-12-07
+
+myDex can now keep your devices in sync by itself, and it installs like any other desktop app:
+an MSI with WinGet on Windows, a DMG on macOS and a `.deb`, AppImage or APT repository on Linux.
+The code is now MIT-licensed, and a handbook explains using, installing and self-hosting.
+
+Upgrade notes:
+- Sync connections made with 1.2 or earlier keep sending changes automatically and now also
+  fetch changes at start, when you return to the app and every minute while it is open. Switch
+  this off under More → Sync → “Sync automatically”. New connections start with it off.
+- The desktop packages install next to an unpacked zip or tarball and use the same data, so your
+  collection, teams and settings carry over. Remove the old folder by hand once the package works.
+- The catalog is unchanged (schema 6); catalog updates for 1.2 keep working.
+
 ### Added
 - **Automatic sync (optional):** “Sync automatically” sends your changes shortly after you make
   them and fetches changes from your other devices at start, when you return to the app and

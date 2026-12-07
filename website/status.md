@@ -20,7 +20,7 @@ person used it on the platform; “available as package” means a published rel
 | Sync, end-to-end encrypted | Yes | Desktop | 1.0.0 |
 | Signed catalog updates | Yes | – | 1.0.0 (needs a key in the build) |
 | Stream overlay | Yes | Desktop | 1.2.0 |
-| **Automatic sync** (#21) | Yes | <Status kind="open" /> | Next release |
+| **Automatic sync** (#21) | Yes | <Status kind="open" /> | 1.3.0 |
 
 ## Platforms and packages
 
@@ -29,11 +29,11 @@ person used it on the platform; “available as package” means a published rel
 | Android | APK (offline, sync) | Built, permissions checked | Release key | Yes |
 | GrapheneOS | same APK | – | – | Acceptance open ([checklist](https://github.com/JosunLP/myDex/blob/main/docs/release/grapheneos-acceptance.md)) |
 | Windows | zip | Built | No | Yes |
-| Windows | **MSI + WinGet manifest** (#18) | Install, upgrade, uninstall | When configured | Next release |
+| Windows | **MSI + WinGet manifest** (#18) | Install, upgrade, uninstall | When configured | 1.3.0 |
 | macOS | zip | Built | No | Yes |
-| macOS | **DMG** (#20) | Install, start, replace | When configured | Next release |
+| macOS | **DMG** (#20) | Install, start, replace | When configured | 1.3.0 |
 | Linux | tar.gz | Built | – | Yes |
-| Linux | **.deb, AppImage, APT** (#19) | Install, APT upgrade, offline start | APT: when configured | Next release |
+| Linux | **.deb, AppImage, APT** (#19) | Install, APT upgrade, offline start | APT: when configured | 1.3.0 |
 | iOS | – | Debug build only | Needs Apple account | No |
 
 “When configured” means the signing secrets are not set in the repository yet; until then
