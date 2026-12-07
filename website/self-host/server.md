@@ -80,7 +80,10 @@ The contents of the records are encrypted; without the sync password nobody – 
 the server – can read them. What the server can read is the surrounding metadata: account
 names, token hashes, the number of records, their revisions, deletion markers and modification
 times, and per record an opaque identifier (a keyed hash – what kind of record it is and its
-real ID are part of the encrypted content). Your devices hold the readable data, so a lost server only means connecting again.
+real ID are part of the encrypted content). One record per account is the exception: the
+password check. It holds the key-derivation settings (PBKDF2, iteration count, salt) in plain
+text and an encrypted check value – enough for a new device to verify the password, but not
+the password or the key itself. Your devices hold the readable data, so a lost server only means connecting again.
 
 Reference: [`tools/sync_server/README.md`](https://github.com/JosunLP/myDex/blob/main/tools/sync_server/README.md),
 [ADR 0012](https://github.com/JosunLP/myDex/blob/main/docs/decisions/0012-sync.md).
