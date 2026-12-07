@@ -27,8 +27,16 @@ for tool in apt-ftparchive gpg dpkg-deb; do
 done
 
 mkdir -p "$repo/pool/main/m/$PKG_NAME"
+# A published file never changes: the old indices still list its checksum.
+# Adding the identical file again is fine, a different one under the same
+# name is refused (build a new version instead).
 for deb in "$@"; do
-  cp "$deb" "$repo/pool/main/m/$PKG_NAME/"
+  target="$repo/pool/main/m/$PKG_NAME/$(basename "$deb")"
+  if [[ -e "$target" ]]; then
+    cmp -s "$deb" "$target" || { echo "$target exists with different content – refusing to replace it" >&2; exit 1; }
+  else
+    cp "$deb" "$target"
+  fi
 done
 
 cd "$repo"
