@@ -75,8 +75,12 @@ step "Start as a user (offline), personal data"
 id "$user" >/dev/null 2>&1 || useradd --create-home --shell /bin/bash "$user"
 uhome="$(getent passwd "$user" | cut -d: -f6)"
 data_home="$uhome/.local/share/$APP_ID"
+# The checkout may not be readable for other users (e.g. /home/runner):
+# give the test user its own copy of the smoke script.
+install -m 0755 "$here/smoke_run.sh" "$work/smoke_run.sh"
+chmod a+x "$work"
 start_as_user() {
-  runuser -u "$user" -- env SMOKE_HOME="$uhome" "$here/smoke_run.sh" "$(command -v "$PKG_NAME")" 12
+  runuser -u "$user" -- env SMOKE_HOME="$uhome" "$work/smoke_run.sh" "$(command -v "$PKG_NAME")" 12
 }
 start_as_user
 [[ -d "$data_home" ]] || fail "the app did not create $data_home"
