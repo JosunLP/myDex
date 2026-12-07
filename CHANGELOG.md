@@ -6,7 +6,7 @@ version; the release workflow takes that section as release notes.
 
 ## [Unreleased]
 
-## [1.3.0] – 2026-12-07
+## [1.3.0] – 2026-12-08
 
 myDex can now keep your devices in sync by itself, and it installs like any other desktop app:
 an MSI with WinGet on Windows, a DMG on macOS and a `.deb`, AppImage or APT repository on Linux.
