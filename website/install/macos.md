@@ -37,6 +37,12 @@ repository secrets – all of them, or none:
 | `MACOS_SIGNING_IDENTITY` | e.g. `Developer ID Application: Name (TEAMID)` |
 | `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` | For `notarytool` (app-specific password) |
 
-Without them the DMG is named `…-unsigned`. On first start macOS refuses to open it: right-click the app and choose
-**Open**, or open **System Settings → Privacy & Security** (macOS 12 Monterey:
-**System Preferences → Security & Privacy → General**) and choose **Open Anyway**.
+Without them the DMG is named `…-unsigned`. On first start macOS refuses to open it:
+
+- **macOS 15 Sequoia and later:** try to open the app once and close the dialog. Then open
+  **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**.
+  Right-click → **Open** no longer works there.
+- **macOS 13 and 14:** right-click the app and choose **Open**, or use **Open Anyway** in
+  **System Settings → Privacy & Security** as above.
+- **macOS 12 Monterey:** right-click → **Open**, or **System Preferences → Security & Privacy →
+  General → Open Anyway**.

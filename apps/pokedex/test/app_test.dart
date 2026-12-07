@@ -1671,8 +1671,20 @@ void main() {
     await tester.ensureVisible(wipe);
     await tester.tap(wipe);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Löschen'));
+    // Cancelling the dialog keeps everything.
+    await tester.tap(find.text('Abbrechen'));
     await tester.pumpAndSettle();
+    expect(await h.syncConfig.load(), isNotNull);
+
+    // "Sync now" is refused from the moment the wipe is asked for, so local
+    // changes cannot reach the server while (or after) it is deleted.
+    final sync = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).first),
+    ).read(syncProvider.notifier);
+    final wiping = sync.disconnect(wipeServer: true);
+    expect(await sync.syncNow(), 'notConnected');
+    await tester.pumpAndSettle();
+    expect(await wiping, isNull);
     await tester.pump(const Duration(minutes: 5));
     await tester.pumpAndSettle();
     final left = h.syncCore

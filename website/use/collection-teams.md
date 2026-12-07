@@ -6,8 +6,10 @@
 
 Mark Pokémon as **seen**, **caught** or **shiny** on the Pokémon page. The check mark in the
 list marks a Pokémon as **caught** (which also counts it as seen); to mark one only as seen, use
-**Seen** on its page. Marks belong to the selected game, or to the International list when no
-game is selected.
+**Seen** on its page. Marks in the Dex list and on the Pokémon page belong to the selected game,
+or to the International list when the International Pokédex is selected. In the Collection
+section the view you picked decides: check marks in **International** always go to the
+International list, even with a game selected.
 
 The Collection section shows your progress. With a game selected it offers:
 

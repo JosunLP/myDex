@@ -7,8 +7,9 @@ myDex is an unofficial fan project and works without an account and without inte
 - **Your data** (collection, teams, filter presets, settings): stored only on your device, in
   the app's private directory.
 - **No** analytics, crash reports, ads, trackers or device identifiers. The app sends nothing
-  unless you set it up: only the optional features below, and automatic sync only after you
-  switch it on.
+  unless you set it up: only the optional features below. Automatic sync is off for new
+  connections until you switch it on; connections set up with version 1.2 or earlier keep
+  syncing automatically until you switch it off.
 
 ## When does data leave the device?
 Only when you trigger it yourself:

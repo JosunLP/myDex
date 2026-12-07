@@ -695,12 +695,15 @@ class _PokemonRow extends ConsumerWidget {
                   left: 0,
                   top: Space.m,
                   bottom: Space.m,
-                  child: Container(
-                    width: 4,
-                    decoration: BoxDecoration(
-                      color: scheme.primary,
-                      borderRadius: const BorderRadius.horizontal(
-                        right: Radius.circular(4),
+                  // Decoration only: taps on it still reach the row.
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 4,
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        borderRadius: const BorderRadius.horizontal(
+                          right: Radius.circular(4),
+                        ),
                       ),
                     ),
                   ),

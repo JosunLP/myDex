@@ -76,8 +76,10 @@ readable for other users):
 sudo sqlite3 /var/lib/mydex/sync.sqlite ".backup /root/mydex-sync-$(date +%F).sqlite"
 ```
 
-The database only holds encrypted records; without the sync password nobody – including you on the server – can read
-them. Your devices hold the readable data, so a lost server only means connecting again.
+The contents of the records are encrypted; without the sync password nobody – including you on
+the server – can read them. Readable on the server are only the metadata around them: account
+names, token hashes, the number of records, their revisions, deletion markers and modification
+times. Your devices hold the readable data, so a lost server only means connecting again.
 
 Reference: [`tools/sync_server/README.md`](https://github.com/JosunLP/myDex/blob/main/tools/sync_server/README.md),
 [ADR 0012](https://github.com/JosunLP/myDex/blob/main/docs/decisions/0012-sync.md).

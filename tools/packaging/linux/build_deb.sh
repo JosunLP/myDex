@@ -61,6 +61,29 @@ License: Expat
  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  SOFTWARE.
+Comment: Covers the code written for myDex only. The third-party material
+ below keeps its own licence; the full texts are installed in
+ /opt/$PKG_NAME/data/flutter_assets/assets/licenses/.
+
+Files: opt/$PKG_NAME/data/flutter_assets/assets/catalog/*
+Copyright: 2013-2023 Paul Hallett and PokéAPI contributors
+License: BSD-3-Clause
+ Catalog data derived from PokéAPI. Full licence text: pokeapi.txt in the
+ licence directory named above. Pokémon and Pokémon character names are
+ trademarks of Nintendo.
+
+Files: opt/$PKG_NAME/data/flutter_assets/assets/media/*
+Copyright: Nintendo, Game Freak, The Pokémon Company
+License: other
+ Pokémon images from PokeAPI/sprites; not licensed by the myDex authors.
+ Terms of use: sprites.txt in the licence directory named above.
+
+Files: opt/$PKG_NAME/data/flutter_assets/assets/fonts/*
+Copyright: 2020 The Plus Jakarta Sans Project Authors
+ 2020 The JetBrains Mono Project Authors
+License: OFL-1.1
+ SIL Open Font License 1.1. Full texts: plus_jakarta_sans.txt and
+ jetbrains_mono.txt in the licence directory named above.
 COPY
 
 # Permissions as Debian expects them.

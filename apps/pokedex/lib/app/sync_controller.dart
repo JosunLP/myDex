@@ -98,6 +98,10 @@ class SyncController extends Notifier<SyncStatus> {
     return result;
   }
 
+  /// Set while [disconnect] runs: no sync may start then, not even "Sync
+  /// now", so nothing uploads during or after a server wipe.
+  int _disconnecting = 0;
+
   SyncClient get _client => ref.read(appStorageProvider).sync;
   SyncConfigStore get _store => ref.read(appStorageProvider).syncConfig;
 
@@ -249,7 +253,7 @@ class SyncController extends Notifier<SyncStatus> {
   /// Syncs now ("Sync now"), also when automatic sync is off or paused;
   /// shares a run that is already going. Returns an error code or `null`.
   Future<String?> syncNow() async {
-    if (state.config == null) return 'notConnected';
+    if (state.config == null || _disconnecting > 0) return 'notConnected';
     await _scheduler.runNow();
     return ref.mounted ? state.error : null;
   }
@@ -290,8 +294,16 @@ class SyncController extends Notifier<SyncStatus> {
 
   /// Disconnects this device; with [wipeServer] all data of the account on
   /// the server is deleted first.
-  Future<String?> disconnect({bool wipeServer = false}) =>
-      _exclusive(() => _disconnect(wipeServer));
+  Future<String?> disconnect({bool wipeServer = false}) async {
+    // Counted from the call on (not only once the lock is held), so a
+    // "Sync now" right after the call cannot slip in before the wipe.
+    _disconnecting++;
+    try {
+      return await _exclusive(() => _disconnect(wipeServer));
+    } finally {
+      _disconnecting--;
+    }
+  }
 
   Future<String?> _disconnect(bool wipeServer) async {
     final config = state.config;

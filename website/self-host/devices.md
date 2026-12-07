@@ -18,7 +18,10 @@ The sync password encrypts everything before it leaves the device (PBKDF2 + AES-
 - **It cannot be recovered.** If you lose it: on a connected device choose
   **Delete my data on the server**, then connect again with a new password. Then, on **every
   other device**, choose **Disconnect** and connect again with the same new password. All
-  devices keep their data and upload it when they connect again.
+  devices keep their data and upload it when they connect again. Before you delete the server
+  data, tap **Sync now** on every device that still has changes not sent yet (e.g. a team
+  deleted offline): **Disconnect** discards them, and a deleted team could otherwise come back
+  from another device's copy.
 
 ## Further devices
 
