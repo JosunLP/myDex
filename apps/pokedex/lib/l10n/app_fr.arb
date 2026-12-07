@@ -383,5 +383,7 @@
   "syncRetryIn": "Prochaine tentative automatique dans {seconds} s.",
   "syncNothingPending": "Aucune modification en attente",
   "syncStateOk": "Connecté",
-  "syncStateProblem": "Action requise"
+  "syncStateProblem": "Action requise",
+  "statusSyncAuto": "Synchro : automatique",
+  "statusSyncManual": "Synchro : manuelle"
 }

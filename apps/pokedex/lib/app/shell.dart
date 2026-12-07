@@ -8,6 +8,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../widgets/game_context_selector.dart';
 import 'motion.dart';
 import 'providers.dart';
+import 'sync_controller.dart';
 import 'theme.dart';
 
 /// Adaptive shell: bottom navigation (< 600), rail (600–999), sidebar (≥ 1000).
@@ -155,6 +156,7 @@ class _RailStatus extends ConsumerWidget {
               ],
             ),
           ),
+          if (ref.watch(syncSupportedProvider)) const _SyncStatusLine(),
           const SizedBox(height: Space.xs),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.s),
@@ -165,6 +167,56 @@ class _RailStatus extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Sync at a glance in the sidebar: a status LED with the state in words
+/// (never colour alone); a tap opens the sync settings.
+class _SyncStatusLine extends ConsumerWidget {
+  const _SyncStatusLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(syncProvider);
+    if (!status.connected) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final (color, label) = switch (status) {
+      SyncStatus(syncing: true) => (DexColors.ledYellow, l10n.syncRunning),
+      SyncStatus(error: _?) => (DexColors.ledRed, l10n.syncStateProblem),
+      SyncStatus(autoSync: true) => (DexColors.ledGreen, l10n.statusSyncAuto),
+      _ => (scheme.outline, l10n.statusSyncManual),
+    };
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.xs),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Radii.s),
+        onTap: () => context.go('/more/sync'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: 2),
+          child: Row(
+            children: [
+              AnimatedContainer(
+                duration: Motion.of(context, Motion.short),
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: Space.s),
+              Flexible(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

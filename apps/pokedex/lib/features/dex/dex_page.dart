@@ -588,60 +588,119 @@ class _PokemonRow extends ConsumerWidget {
     final name = catalog.displayName(item.form).resolve(lang);
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final tint = pokemonTint(ref, item.form.id, item.profile.types, scheme);
+    // A soft wash in the colour of the artwork that fades out towards the
+    // text. The selection is a tinted surface with an accent bar instead of
+    // a solid block, so the artwork colours stay readable.
+    final wash = tint.withValues(alpha: dark ? 0.16 : 0.12);
+    final decoration = BoxDecoration(
+      borderRadius: BorderRadius.circular(Radii.m),
+      gradient: LinearGradient(
+        colors: selected
+            ? [
+                Color.alphaBlend(
+                  tint.withValues(alpha: 0.24),
+                  scheme.surfaceContainerHighest,
+                ),
+                scheme.surfaceContainerHighest,
+              ]
+            : [wash, wash.withValues(alpha: 0)],
+        stops: const [0, 0.55],
+      ),
+      border: Border.all(
+        color: selected
+            ? scheme.primary.withValues(alpha: 0.55)
+            : Colors.transparent,
+      ),
+    );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: 1),
-      child: ListTile(
-        selected: selected,
-        onTap: () => onOpen(item.form.id),
-        contentPadding: const EdgeInsets.only(left: Space.s, right: Space.xs),
-        minVerticalPadding: Space.s,
-        leading: DexThumb(item.form.id, size: 56, hero: hero),
-        title: Row(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.s,
+        vertical: Space.xs / 2,
+      ),
+      child: AnimatedContainer(
+        duration: Motion.short,
+        curve: Motion.standard,
+        decoration: decoration,
+        child: Stack(
           children: [
-            Flexible(
-              child: Text(
-                name.text,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: selected ? scheme.onPrimaryContainer : null,
+            ListTile(
+              selected: selected,
+              selectedTileColor: Colors.transparent,
+              selectedColor: scheme.onSurface,
+              onTap: () => onOpen(item.form.id),
+              contentPadding: const EdgeInsets.only(
+                left: Space.s,
+                right: Space.xs,
+              ),
+              minVerticalPadding: Space.s,
+              leading: DexThumb(item.form.id, size: 56, hero: hero),
+              title: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      name.text,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: selected ? scheme.onSurface : null,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: Space.s),
+                  Text(
+                    DexNumber.format(
+                      item.displayNumber,
+                      regional: item.regionalNumber != null,
+                    ),
+                    style: textTheme.labelMedium?.copyWith(
+                      fontFamily: AppFonts.mono,
+                      color: selected
+                          ? scheme.onSecondaryContainer
+                          : scheme.onSurfaceVariant,
+                      fontFeatures: tabularFigures,
+                    ),
+                  ),
+                ],
+              ),
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: Space.xs),
+                child: item.profile.types.isEmpty
+                    ? const Align(
+                        alignment: Alignment.centerLeft,
+                        child: DataGapChip(),
+                      )
+                    : Wrap(
+                        spacing: Space.s,
+                        runSpacing: Space.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          TypeBadges(item.profile.types, dense: true),
+                          if (item.profile.availability.isGap)
+                            const DataGapChip(),
+                        ],
+                      ),
+              ),
+              trailing: CaughtButton(form: item.form.id),
+            ),
+            if (selected)
+              Positioned(
+                left: 0,
+                top: Space.m,
+                bottom: Space.m,
+                child: Container(
+                  width: 4,
+                  decoration: BoxDecoration(
+                    color: scheme.primary,
+                    borderRadius: const BorderRadius.horizontal(
+                      right: Radius.circular(4),
+                    ),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: Space.s),
-            Text(
-              DexNumber.format(
-                item.displayNumber,
-                regional: item.regionalNumber != null,
-              ),
-              style: textTheme.labelMedium?.copyWith(
-                fontFamily: AppFonts.mono,
-                color: selected
-                    ? scheme.onPrimaryContainer
-                    : scheme.onSurfaceVariant,
-                fontFeatures: tabularFigures,
-              ),
-            ),
           ],
         ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: Space.xs),
-          child: item.profile.types.isEmpty
-              ? const Align(
-                  alignment: Alignment.centerLeft,
-                  child: DataGapChip(),
-                )
-              : Wrap(
-                  spacing: Space.s,
-                  runSpacing: Space.xs,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    TypeBadges(item.profile.types, dense: true),
-                    if (item.profile.availability.isGap) const DataGapChip(),
-                  ],
-                ),
-        ),
-        trailing: CaughtButton(form: item.form.id),
       ),
     );
   }
