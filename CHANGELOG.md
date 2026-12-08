@@ -6,6 +6,48 @@ version; the release workflow takes that section as release notes.
 
 ## [Unreleased]
 
+## [1.3.0] – 2026-12-08
+
+myDex can now keep your devices in sync by itself, and it installs like any other desktop app:
+an MSI with WinGet on Windows, a DMG on macOS and a `.deb`, AppImage or APT repository on Linux.
+The code is now MIT-licensed, and a handbook explains using, installing and self-hosting.
+
+Upgrade notes:
+- Sync connections made with 1.2 or earlier keep sending changes automatically and now also
+  fetch changes at start, when you return to the app and every minute while it is open. Switch
+  this off under More → Sync → “Sync automatically”. New connections start with it off.
+- The desktop packages install next to an unpacked zip or tarball and use the same data, so your
+  collection, teams and settings carry over. Remove the old folder by hand once the package works.
+- The catalog is unchanged (schema 6); catalog updates for 1.2 keep working.
+
+### Added
+- **Automatic sync (optional):** “Sync automatically” sends your changes shortly after you make
+  them and fetches changes from your other devices at start, when you return to the app and
+  every minute while it is open. One run at a time, longer pauses after network errors, and a
+  pause with a clear message when the access key or sync password is rejected. The sync page
+  shows the last sync, waiting changes, problems and whether everything was sent and received
+  (a run can stop early, e.g. in the background) – or how many records from the server it
+  cannot read, e.g. uploaded with an old sync password; the desktop sidebar shows the state.
+  Off for new connections; existing connections keep automatic sending and also get the new
+  start, foreground and once-a-minute fetches (ADR 0019).
+- **Desktop packages:** Windows MSI with Start menu entry and a WinGet manifest; macOS DMG
+  (universal); Linux `.deb`, AppImage and – when the release has an APT signing key – a signed
+  APT repository. CI checks: MSI install, start, upgrade with data kept and uninstall, plus
+  WinGet install and uninstall; `.deb` install, APT upgrade with data kept and purge; AppImage
+  offline start; DMG install, start, and restart with data kept after replacing the app.
+  Windows and macOS signing is all or nothing; unsigned Windows and macOS files are named
+  `…-unsigned`. AppImages are not signed (ADR 0020).
+- **MIT License** for the code (`LICENSE`, also shown in the app's licence page); data, images
+  and fonts keep their own licences.
+- **Handbook** at https://josunlp.github.io/myDex/ – using myDex, installing, self-hosting sync,
+  contributing – with search; plus project status, contributing guide and issue templates.
+
+### Changed
+- Dex list rows carry a soft wash in the artwork colour; the selected Pokémon on computers is
+  highlighted calmly with an accent bar instead of a solid block. The collection list uses
+  quieter numbers and marks caught Pokémon.
+- The Linux desktop entry lists one main category, so myDex appears exactly once in menus.
+
 ## [1.2.0] – 2026-12-01
 
 Every game now has its own Pokédex: the Dex follows the game's regional order and numbers, and

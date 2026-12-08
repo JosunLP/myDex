@@ -1,0 +1,63 @@
+# Getting started
+
+This guide takes you from opening myDex to finding the exact values for the game you are
+playing. At the end you know which Pokédex you are looking at and how to switch it.
+
+<Status kind="offline" /> Everything on this page works without internet.
+
+## 1. Open the International Pokédex
+
+myDex opens on the **International Pokédex**: every Pokémon of every generation with its
+newest data, independent of a single game. Use it to look something up quickly.
+
+- Search by name or number in any of the eleven catalog languages – `charizard`, `Glurak`
+  and `6` all find the same Pokémon. Small typos are tolerated.
+- Moves and abilities appear in the same search results.
+- Switch between list and grid with the button in the top right. In wide windows (computers,
+  tablets in landscape) myDex always shows the list next to the details, so the button only
+  appears in narrower windows.
+
+## 2. Choose your game
+
+Tap the selector at the top (“International Pokédex”) and pick your game. The picker offers
+your recent games first and groups the rest by generation; you can search it as well.
+
+From now on **types, base stats, abilities, moves, locations and team checks follow that
+game**. Example: Clefairy is Normal up to Generation 5 and Fairy from X/Y on.
+
+::: tip Check the result
+Open any Pokémon. Under its name myDex shows where the data comes from – in the International
+Pokédex “Data as of” the newest game (German: „Datenstand“), in a game exactly that game.
+:::
+
+## 3. Pick the Pokédex of the game
+
+In a game the Dex shows **that game's own regional Pokédex** with its order and numbers. Games
+with several Pokédexes – Kalos, Alola, Galar with its expansions, Paldea with Kitakami and
+Blueberry – offer them as chips above the list. **All in game** adds every Pokémon you can have
+there, including those only obtainable by trade or transfer. The choice is remembered per game.
+
+The difference between the three views is explained with an example in
+[International and regional Dex](./pokedex).
+
+## Next steps
+
+- [What a data gap means](./data-gaps) – and why it never means “not in the game”.
+- [Collection and teams](./collection-teams) – mark catches, build teams, check them.
+- [Backup and restore](./backup) – keep your data safe before you switch devices.
+- [Install myDex](../install/) on your other computers.
+
+## Words in the app
+
+The app speaks English, German, French, Spanish and Italian. This handbook uses the English
+labels; the German ones are given where they differ notably, so you also find them with the
+search:
+
+| English | German |
+|---|---|
+| International Pokédex | Internationaler Pokédex |
+| All in game | Alle im Spiel |
+| Collection | Sammlung |
+| Data and coverage | Datenstand und Abdeckung |
+| Sync | Synchronisierung / Abgleich |
+| Conflict copy | Konfliktkopie |

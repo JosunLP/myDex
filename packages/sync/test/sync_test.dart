@@ -368,6 +368,48 @@ void main() {
       expect((await b.teams.loadAll()).single.id, 't2');
     });
 
+    test('a run stops between rounds when told to; the rest waits', () async {
+      for (var i = 0; i < SyncLimits.changesPerRequest + 3; i++) {
+        await a.rawCollection.put(
+          CollectionEntry(key: key('f$i'), updatedAt: t0).withSeen(true, t0),
+        );
+      }
+      await a.client.connect();
+
+      final first = await a.client.sync(a.transport, keepGoing: () => false);
+      expect(a.transport.requests, 1);
+      expect(first.sent, SyncLimits.changesPerRequest);
+      expect(first.complete, isFalse);
+      expect(a.client.pending, 3);
+
+      final second = await a.client.sync(a.transport, keepGoing: () => true);
+      expect(a.transport.requests, 2);
+      expect(a.client.pending, 0);
+      expect(second.complete, isTrue);
+    });
+
+    test('a run that stops before the last page is not complete', () async {
+      for (var i = 0; i < SyncLimits.changesPerRequest + 3; i++) {
+        await a.rawCollection.put(
+          CollectionEntry(key: key('f$i'), updatedAt: t0).withSeen(true, t0),
+        );
+      }
+      await a.client.connect();
+      expect((await a.sync()).complete, isTrue);
+
+      // b downloads one page per run: nothing to send, but more to receive.
+      await b.client.connect();
+      final first = await b.client.sync(b.transport, keepGoing: () => false);
+      expect(first.sent, 0);
+      expect(first.received, SyncLimits.changesPerRequest);
+      expect(first.complete, isFalse);
+      expect(b.client.pending, 0);
+
+      final second = await b.client.sync(b.transport, keepGoing: () => false);
+      expect(second.received, 3);
+      expect(second.complete, isTrue);
+    });
+
     test('nothing is recorded without a connection', () async {
       await a.teams.save(team('t1', 'Red', t0));
       expect(a.client.pending, 0);

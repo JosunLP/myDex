@@ -9,3 +9,6 @@ coverage/
 .flutter-plugins
 .flutter-plugins-dependencies
 apps/pokedex/lib/l10n/generated/
+website/node_modules/
+website/.vitepress/cache/
+website/.vitepress/dist/

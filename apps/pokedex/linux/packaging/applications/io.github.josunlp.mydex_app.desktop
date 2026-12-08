@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Version=1.5
+Version=1.4
 Name=myDex
 GenericName=Pokédex
 GenericName[de]=Pokédex
@@ -12,6 +12,6 @@ Comment[it]=Enciclopedia Pokémon offline per tutti i giochi
 Exec=mydex_app
 Icon=io.github.josunlp.mydex_app
 Terminal=false
-Categories=Education;Game;Utility;
+Categories=Education;
 Keywords=Pokemon;Pokédex;Pokedex;Dex;Team;Collection;
 StartupWMClass=io.github.josunlp.mydex_app

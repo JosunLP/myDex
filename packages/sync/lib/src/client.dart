@@ -15,8 +15,10 @@ class SyncState {
     Map<String, int>? revisions,
     Map<String, SyncChange>? outbox,
     this.lastSync,
+    Set<String>? unreadable,
   }) : revisions = revisions ?? {},
-       outbox = outbox ?? {};
+       outbox = outbox ?? {},
+       unreadable = unreadable ?? {};
 
   factory SyncState.fromJson(Map<String, Object?> j) => SyncState(
     cursor: j['cursor']! as int,
@@ -33,6 +35,10 @@ class SyncState {
     lastSync: j['lastSync'] == null
         ? null
         : DateTime.parse(j['lastSync']! as String),
+    unreadable: {
+      for (final id in (j['unreadable'] as List<Object?>?) ?? const [])
+        id! as String,
+    },
   );
 
   int cursor;
@@ -44,11 +50,16 @@ class SyncState {
   final Map<String, SyncChange> outbox;
   DateTime? lastSync;
 
+  /// Server records received but not readable here (see
+  /// [SyncResponse.unreadable]); while any is left, no run is complete.
+  final Set<String> unreadable;
+
   Map<String, Object?> toJson() => {
     'cursor': cursor,
     'revisions': revisions,
     'outbox': [for (final c in outbox.values) c.toJson()],
     if (lastSync != null) 'lastSync': lastSync!.toUtc().toIso8601String(),
+    if (unreadable.isNotEmpty) 'unreadable': [...unreadable],
   };
 }
 
@@ -152,6 +163,8 @@ class SyncReport {
     this.received = 0,
     this.conflicts = 0,
     this.copies = 0,
+    this.complete = true,
+    this.unreadable = 0,
   });
 
   final int sent;
@@ -160,6 +173,17 @@ class SyncReport {
 
   /// Of which kept as conflict copies.
   final int copies;
+
+  /// Whether the run ended with nothing left to do: the server had no further
+  /// changes for this device and the outbox was empty. `false` when it
+  /// stopped early (round limit, app went to the background) – then another
+  /// run is needed. Also `false` while records from the server could not be
+  /// read on this device ([unreadable]).
+  final bool complete;
+
+  /// Server records skipped because this device cannot read them (e.g.
+  /// uploaded with another sync password, damaged).
+  final int unreadable;
 }
 
 /// Client side: collects local changes in an outbox and syncs them with the
@@ -227,17 +251,32 @@ class SyncClient {
   }
 
   /// Syncs. If a sync is already running, its result is returned.
-  Future<SyncReport> sync(SyncTransport transport) {
+  ///
+  /// [keepGoing] is asked before every further round of a run; when it
+  /// returns `false` the run ends early and what is left stays in the outbox
+  /// (e.g. the app went to the background, ADR 0019).
+  Future<SyncReport> sync(
+    SyncTransport transport, {
+    bool Function()? keepGoing,
+  }) {
     if (_state == null) {
       return Future.error(const SyncProtocolException('notConnected'));
     }
-    return _running ??= _sync(transport).whenComplete(() => _running = null);
+    return _running ??= _sync(
+      transport,
+      keepGoing,
+    ).whenComplete(() => _running = null);
   }
 
-  Future<SyncReport> _sync(SyncTransport transport) async {
+  Future<SyncReport> _sync(
+    SyncTransport transport,
+    bool Function()? keepGoing,
+  ) async {
     final state = _state!;
     var sent = 0, received = 0, conflicts = 0, copies = 0;
+    var complete = false;
     for (var round = 0; round < maxRounds; round++) {
+      if (round > 0 && keepGoing != null && !keepGoing()) break;
       final batch = Map.fromEntries(
         state.outbox.entries.take(SyncLimits.changesPerRequest),
       );
@@ -295,9 +334,15 @@ class SyncClient {
         state.revisions[record.key] = record.revision;
         received++;
       }
+      state.unreadable
+        ..removeAll(response.readable)
+        ..addAll(response.unreadable);
       state.cursor = response.cursor;
       await stateStore.save(state);
-      if (!response.more && state.outbox.isEmpty) break;
+      if (!response.more && state.outbox.isEmpty) {
+        complete = state.unreadable.isEmpty;
+        break;
+      }
     }
     state.lastSync = DateTime.now();
     await stateStore.save(state);
@@ -306,6 +351,8 @@ class SyncClient {
       received: received,
       conflicts: conflicts,
       copies: copies,
+      complete: complete,
+      unreadable: state.unreadable.length,
     );
   }
 

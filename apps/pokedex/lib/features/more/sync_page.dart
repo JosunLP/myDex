@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -40,6 +42,19 @@ class _SyncPageState extends ConsumerState<SyncPage> {
       ScaffoldMessenger.of(context)
         ..removeCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  Future<void> _setAutoSync(SyncController controller, bool on) async {
+    final l10n = AppLocalizations.of(context);
+    try {
+      await controller.setAutoSync(on);
+    } on Object catch (e) {
+      debugPrint('Saving the auto-sync setting failed: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..removeCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.syncAutoSaveFailed)));
     }
   }
 
@@ -166,41 +181,67 @@ class _SyncPageState extends ConsumerState<SyncPage> {
     } else {
       final last = status.lastSync;
       final report = status.lastReport;
+      final scheme = Theme.of(context).colorScheme;
+      final locale = Localizations.localeOf(context).toLanguageTag();
       body = [
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.cloud_done_outlined),
-          title: Text(status.config!.serverUrl),
-          subtitle: Text(
-            [
-              last == null
-                  ? l10n.syncNever
-                  : l10n.syncLastSync(
-                      DateFormat.yMd(
-                        Localizations.localeOf(context).toLanguageTag(),
-                      ).add_Hm().format(last),
-                    ),
-              if (status.pending > 0) l10n.syncPending(status.pending),
-            ].join(' · '),
-          ),
+        _SyncStatusCard(
+          server: status.config!.serverUrl,
+          syncing: status.syncing,
+          error: status.error,
+          lines: [
+            last == null
+                ? l10n.syncNever
+                : l10n.syncLastSync(
+                    DateFormat.yMd(locale).add_Hm().format(last),
+                  ),
+            status.pending > 0
+                ? l10n.syncPending(status.pending)
+                : l10n.syncNothingPending,
+            if (report != null)
+              [
+                l10n.syncReport(report.sent, report.received),
+                if (report.copies > 0) l10n.syncCopies(report.copies),
+              ].join(' · '),
+            // Only a run that ended without error and with nothing left on
+            // either side counts as "everything synced".
+            if (report != null && !status.syncing)
+              report.unreadable > 0
+                  ? l10n.syncUnreadable(report.unreadable)
+                  : report.complete &&
+                        status.error == null &&
+                        status.pending == 0
+                  ? l10n.syncComplete
+                  : l10n.syncIncomplete,
+          ],
         ),
-        if (report != null)
-          Text(
-            [
-              l10n.syncReport(report.sent, report.received),
-              if (report.copies > 0) l10n.syncCopies(report.copies),
-            ].join(' · '),
-            style: textTheme.bodySmall,
-          ),
         if (status.error != null) ...[
-          const SizedBox(height: Space.s),
-          Text(
-            l10n.syncError(status.error!),
-            style: textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.error,
-            ),
+          const SizedBox(height: Space.m),
+          _NoticeBox(
+            icon: status.autoPaused
+                ? Icons.pause_circle_outline
+                : Icons.error_outline,
+            color: scheme.error,
+            text: [
+              l10n.syncError(status.error!),
+              if (status.autoSync && status.autoPaused) l10n.syncAutoPaused,
+            ].join('\n'),
+            footer: status.autoSync && status.retryAt != null
+                ? _RetryCountdown(at: status.retryAt!)
+                : null,
           ),
         ],
+        const SizedBox(height: Space.l),
+        Card(
+          child: SwitchListTile(
+            secondary: const Icon(Icons.autorenew),
+            title: Text(l10n.syncAuto),
+            subtitle: Text(l10n.syncAutoHint),
+            value: status.autoSync,
+            onChanged: busy && !status.syncing
+                ? null
+                : (on) => unawaited(_setAutoSync(controller, on)),
+          ),
+        ),
         const SizedBox(height: Space.l),
         Wrap(
           spacing: Space.m,
@@ -257,4 +298,149 @@ class _SyncPageState extends ConsumerState<SyncPage> {
       ),
     );
   }
+}
+
+/// Whole seconds, at least one.
+/// Seconds until the next automatic attempt, counting down.
+class _RetryCountdown extends StatefulWidget {
+  const _RetryCountdown({required this.at});
+
+  final DateTime at;
+
+  @override
+  State<_RetryCountdown> createState() => _RetryCountdownState();
+}
+
+class _RetryCountdownState extends State<_RetryCountdown> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (widget.at.isAfter(DateTime.now())) {
+        setState(() {});
+      } else {
+        _tick?.cancel();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final left = widget.at.difference(DateTime.now());
+    final seconds = (left.inMilliseconds / 1000).ceil().clamp(0, 1 << 30);
+    return Text(AppLocalizations.of(context).syncRetryIn(seconds));
+  }
+}
+
+/// Connection, last sync and what is waiting, at a glance.
+class _SyncStatusCard extends StatelessWidget {
+  const _SyncStatusCard({
+    required this.server,
+    required this.syncing,
+    required this.error,
+    required this.lines,
+  });
+
+  final String server;
+  final bool syncing;
+  final String? error;
+  final List<String> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final (icon, label, color) = switch ((syncing, error)) {
+      (true, _) => (Icons.sync, l10n.syncRunning, scheme.primary),
+      (_, null) => (
+        Icons.cloud_done_outlined,
+        l10n.syncStateOk,
+        scheme.tertiary,
+      ),
+      _ => (Icons.cloud_off_outlined, l10n.syncStateProblem, scheme.error),
+    };
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(Space.l),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(Radii.m),
+              ),
+              child: Icon(icon, color: color),
+            ),
+            const SizedBox(width: Space.l),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Status in words, not only by colour.
+                  Text(label, style: text.labelLarge?.copyWith(color: color)),
+                  const SizedBox(height: Space.xs),
+                  Text(server, style: text.titleMedium),
+                  const SizedBox(height: Space.s),
+                  for (final line in lines)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(line, style: text.bodyMedium),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NoticeBox extends StatelessWidget {
+  const _NoticeBox({
+    required this.icon,
+    required this.color,
+    required this.text,
+    this.footer,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String text;
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(Space.m),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.08),
+      border: Border.all(color: color.withValues(alpha: 0.4)),
+      borderRadius: BorderRadius.circular(Radii.m),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: color),
+        const SizedBox(width: Space.m),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [Text(text), ?footer],
+          ),
+        ),
+      ],
+    ),
+  );
 }

@@ -1575,6 +1575,127 @@ void main() {
     expect(await h.teams.loadAll(), hasLength(1));
   });
 
+  testWidgets('auto-sync: an idle device receives a catch from another '
+      'device by itself', (tester) async {
+    final h = await _pump(tester, const Size(500, 1600));
+    await tester.tap(find.text('Mehr'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Synchronisierung').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Serveradresse'),
+      'https://sync.example.org',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Zugangsschlüssel'),
+      'secret',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Sync-Passwort'),
+      'shared-passphrase',
+    );
+    await tester.tap(find.text('Verbinden'));
+    await tester.pumpAndSettle();
+
+    // Off for new connections: nothing arrives by itself.
+    final toggle = find.widgetWithText(
+      SwitchListTile,
+      'Automatisch abgleichen',
+    );
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+
+    // The phone marks Pikachu as caught in Red.
+    Future<void> phoneCatches(String form) async {
+      final phone = _CoreTransport(h.syncCore, 'secret');
+      final key = await EncryptingTransport.unlock(
+        phone,
+        'shared-passphrase',
+        iterations: 1000,
+      );
+      final entry = CollectionEntry(
+        key: CollectionKey(
+          scope: const GameScope(GameVersionId('red')),
+          form: FormId(form),
+        ),
+        seen: true,
+        caught: true,
+        updatedAt: DateTime.utc(2026, 12, 1),
+      );
+      await EncryptingTransport(phone, key, MemorySyncAliasStore()).sync(
+        SyncRequest(
+          since: 0,
+          changes: [CollectionSyncAdapter.changeFor(entry)],
+        ),
+      );
+    }
+
+    Future<bool> caught(String form) async => (await h.collection.loadAll())
+        .values
+        .any((e) => e.caught && e.key.form == FormId(form));
+
+    await tester.runAsync(() => phoneCatches('pikachu'));
+    await tester.pump(const Duration(minutes: 3));
+    expect(await caught('pikachu'), isFalse);
+
+    // Switched on: syncs at once, then every minute without any input.
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    expect(await caught('pikachu'), isTrue);
+
+    await tester.runAsync(() => phoneCatches('bulbasaur'));
+    await tester.pump(const Duration(seconds: 30));
+    expect(await caught('bulbasaur'), isFalse);
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+    expect(await caught('bulbasaur'), isTrue);
+
+    // The setting is kept with the connection.
+    expect((await h.syncConfig.load())!.autoSync, isTrue);
+
+    // Switched off: no further automatic runs, "Sync now" still works.
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => phoneCatches('charmander'));
+    await tester.pump(const Duration(minutes: 5));
+    expect(await caught('charmander'), isFalse);
+    await tester.tap(find.text('Jetzt abgleichen'));
+    await tester.pumpAndSettle();
+    expect(await caught('charmander'), isTrue);
+    expect(find.text('Alles gesendet und empfangen'), findsOneWidget);
+
+    // Deleting the server data with automatic sync on: automatic runs stop
+    // first, so nothing is uploaded again afterwards.
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    final wipe = find.text('Meine Daten auf dem Server löschen');
+    await tester.ensureVisible(wipe);
+    await tester.tap(wipe);
+    await tester.pumpAndSettle();
+    // Cancelling the dialog keeps everything.
+    await tester.tap(find.text('Abbrechen'));
+    await tester.pumpAndSettle();
+    expect(await h.syncConfig.load(), isNotNull);
+
+    // "Sync now" is refused from the moment the wipe is asked for, so local
+    // changes cannot reach the server while (or after) it is deleted.
+    final sync = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).first),
+    ).read(syncProvider.notifier);
+    final wiping = sync.disconnect(wipeServer: true);
+    expect(await sync.syncNow(), 'notConnected');
+    await tester.pumpAndSettle();
+    expect(await wiping, isNull);
+    await tester.pump(const Duration(minutes: 5));
+    await tester.pumpAndSettle();
+    final left = h.syncCore
+        .handle('konto', const SyncRequest(since: 0, changes: []))
+        .changes;
+    expect(left, isEmpty);
+    expect(find.text('Verbinden'), findsOneWidget);
+    expect(await h.syncConfig.load(), isNull);
+  });
+
   testWidgets('gallery: sprites per game, header image follows the game', (
     tester,
   ) async {

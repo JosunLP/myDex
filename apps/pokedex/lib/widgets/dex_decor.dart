@@ -91,11 +91,16 @@ class DexNumber extends StatelessWidget {
     super.key,
     this.dense = false,
     this.regional = false,
+    this.quiet = false,
   });
 
   final int number;
   final bool dense;
   final bool regional;
+
+  /// A calm variant for long lists: neutral surface instead of the black
+  /// Pokédex display.
+  final bool quiet;
 
   static String format(int number, {bool regional = false}) =>
       '#${number.toString().padLeft(regional ? 3 : 4, '0')}';
@@ -107,13 +112,17 @@ class DexNumber extends StatelessWidget {
       vertical: dense ? 1 : 3,
     ),
     decoration: BoxDecoration(
-      color: DexColors.hinge,
+      color: quiet
+          ? Theme.of(context).colorScheme.surfaceContainerHighest
+          : DexColors.hinge,
       borderRadius: BorderRadius.circular(dense ? 6 : 8),
     ),
     child: Text(
       format(number, regional: regional),
       style: TextStyle(
-        color: DexColors.display,
+        color: quiet
+            ? Theme.of(context).colorScheme.onSurfaceVariant
+            : DexColors.display,
         fontFamily: AppFonts.mono,
         fontFamilyFallback: const ['monospace', 'Courier New'],
         fontSize: dense ? 11.5 : 14,

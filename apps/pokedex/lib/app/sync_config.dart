@@ -12,12 +12,16 @@ class SyncConfig {
     required this.serverUrl,
     required this.token,
     required this.key,
+    this.autoSync = false,
   });
 
   factory SyncConfig.fromJson(Map<String, Object?> j) => SyncConfig(
     serverUrl: j['serverUrl']! as String,
     token: j['token']! as String,
     key: SyncKey.fromJson(j['key']! as Map<String, Object?>),
+    // Up to 1.2 changes were always sent automatically; connections made
+    // then keep doing so. New connections start with it off (issue #21).
+    autoSync: (j['autoSync'] as bool?) ?? true,
   );
 
   final String serverUrl;
@@ -27,10 +31,23 @@ class SyncConfig {
   /// is not stored.
   final SyncKey key;
 
+  /// Syncs by itself while the app is active: after changes, at start, on
+  /// returning to the app and every minute (issue #21). Off for new
+  /// connections.
+  final bool autoSync;
+
+  SyncConfig copyWith({bool? autoSync}) => SyncConfig(
+    serverUrl: serverUrl,
+    token: token,
+    key: key,
+    autoSync: autoSync ?? this.autoSync,
+  );
+
   Map<String, Object?> toJson() => {
     'serverUrl': serverUrl,
     'token': token,
     'key': key.toJson(),
+    'autoSync': autoSync,
   };
 }
 

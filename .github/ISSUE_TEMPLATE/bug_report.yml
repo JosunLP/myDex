@@ -1,0 +1,58 @@
+name: Bug report
+description: Something in myDex does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please **do not attach backups, sync passwords, access keys or
+        server addresses** – they are personal. Security problems go privately via SECURITY.md.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Android
+        - Android (GrapheneOS)
+        - Windows
+        - macOS
+        - Linux
+        - iOS
+        - Sync server
+        - Handbook
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: More → the version under the logo, e.g. 1.3.0. For packages also which one (MSI, DMG, deb, AppImage, APK offline/sync).
+      placeholder: 1.3.0, MSI
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game context (if relevant)
+      description: International Pokédex or the selected game and regional Pokédex.
+      placeholder: Scarlet/Violet, Paldea
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open …
+        2. Tap …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, what happened?
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: Error messages or screenshots without personal data.

@@ -3,7 +3,7 @@ description: >-
   myDex – the private, offline-first Pokémon encyclopedia: the International
   Pokédex with the newest data plus every game, collection and teams.
 publish_to: none
-version: 1.2.0+102000
+version: 1.3.0+103000
 resolution: workspace
 
 environment:
@@ -55,6 +55,7 @@ flutter:
   assets:
     - assets/catalog/catalog.manifest.json
     - assets/catalog/catalog.sqlite.gz
+    - assets/licenses/mydex.txt
     - assets/licenses/pokeapi.txt
     - assets/licenses/sprites.txt
     - assets/licenses/plus_jakarta_sans.txt

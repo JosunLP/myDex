@@ -1,0 +1,34 @@
+name: Feature request
+description: An idea for myDex.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do?
+      description: The situation and what is hard about it today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea
+      description: How could myDex help? Sketches welcome.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Dex and data
+        - Collection
+        - Teams
+        - Sync
+        - Installation and updates
+        - Handbook
+        - Other
+  - type: checkboxes
+    id: offline
+    attributes:
+      label: Offline first
+      options:
+        - label: The idea also works without internet, or is clearly optional.

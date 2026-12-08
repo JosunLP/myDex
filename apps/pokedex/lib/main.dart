@@ -16,6 +16,9 @@ Future<void> main() async {
   // License notice of the data source (BSD-3 requires it when redistributing).
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(const [
+      'myDex (app code, MIT)',
+    ], await rootBundle.loadString('assets/licenses/mydex.txt'));
+    yield LicenseEntryWithLineBreaks(const [
       'PokéAPI (catalog data)',
     ], await rootBundle.loadString('assets/licenses/pokeapi.txt'));
     yield LicenseEntryWithLineBreaks(const [

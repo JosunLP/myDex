@@ -65,6 +65,7 @@ class _CollectionPageState extends ConsumerState<CollectionPage> {
       child: DexNumber(
         catalog.species[form.speciesId]!.nationalNumber,
         dense: true,
+        quiet: true,
       ),
     );
 
@@ -160,32 +161,47 @@ class _CollectionPageState extends ConsumerState<CollectionPage> {
         itemBuilder: (context, i) {
           final item = items[i];
           final entry = entries[keyFor(item.form.id)];
+          final isCaught = entry?.caught ?? false;
+          final scheme = Theme.of(context).colorScheme;
           return Entrance(
             index: i,
-            child: CheckboxListTile(
-              value: entry?.caught ?? false,
-              onChanged: (v) {
-                HapticFeedback.lightImpact();
-                controller.setCaught(keyFor(item.form.id), v ?? false);
-              },
-              title: Row(
-                children: [
-                  DexThumb(item.form.id, size: 44, shiny: _shiny),
-                  const SizedBox(width: Space.m),
-                  Expanded(child: Text(catalog.displayName(item.form)(lang))),
-                ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.s,
+                vertical: Space.xs / 2,
               ),
-              subtitle: entry?.caughtAt == null
-                  ? null
-                  : Padding(
-                      padding: const EdgeInsets.only(left: 44 + Space.m),
-                      child: Text(
-                        l10n.caughtOn(
-                          dateFormat.format(entry!.caughtAt!.toLocal()),
+              child: CheckboxListTile(
+                // Caught rows carry a light wash, so progress shows at a glance.
+                tileColor: isCaught
+                    ? scheme.primary.withValues(alpha: 0.07)
+                    : null,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(Radii.m)),
+                ),
+                value: isCaught,
+                onChanged: (v) {
+                  HapticFeedback.lightImpact();
+                  controller.setCaught(keyFor(item.form.id), v ?? false);
+                },
+                title: Row(
+                  children: [
+                    DexThumb(item.form.id, size: 44, shiny: _shiny),
+                    const SizedBox(width: Space.m),
+                    Expanded(child: Text(catalog.displayName(item.form)(lang))),
+                  ],
+                ),
+                subtitle: entry?.caughtAt == null
+                    ? null
+                    : Padding(
+                        padding: const EdgeInsets.only(left: 44 + Space.m),
+                        child: Text(
+                          l10n.caughtOn(
+                            dateFormat.format(entry!.caughtAt!.toLocal()),
+                          ),
                         ),
                       ),
-                    ),
-              secondary: numberButton(item.form),
+                secondary: numberButton(item.form),
+              ),
             ),
           );
         },

@@ -351,7 +351,13 @@ class _SyncTile extends ConsumerWidget {
       title: Text(l10n.syncTitle),
       subtitle: Text(
         status.connected
-            ? l10n.syncSubtitleOn(Uri.parse(status.config!.serverUrl).host)
+            ? [
+                l10n.syncSubtitleOn(Uri.parse(status.config!.serverUrl).host),
+                if (status.error != null)
+                  l10n.syncStateProblem
+                else
+                  status.autoSync ? l10n.statusSyncAuto : l10n.statusSyncManual,
+              ].join(' · ')
             : l10n.syncSubtitleOff,
       ),
       trailing: const Icon(Icons.chevron_right),
