@@ -205,7 +205,11 @@ class _SyncPageState extends ConsumerState<SyncPage> {
             // Only a run that ended without error and with nothing left on
             // either side counts as "everything synced".
             if (report != null && !status.syncing)
-              report.complete && status.error == null && status.pending == 0
+              report.unreadable > 0
+                  ? l10n.syncUnreadable(report.unreadable)
+                  : report.complete &&
+                        status.error == null &&
+                        status.pending == 0
                   ? l10n.syncComplete
                   : l10n.syncIncomplete,
           ],

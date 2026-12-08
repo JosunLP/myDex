@@ -224,7 +224,61 @@ void main() {
         ],
       ),
     );
-    await b.sync();
+    final first = await b.sync();
     expect(await b.teams.loadAll(), hasLength(1));
+    // The unreadable record was skipped, so the run is not complete – and
+    // stays so on later runs, although the server sends it only once.
+    expect(first.unreadable, 1);
+    expect(first.complete, isFalse);
+    final again = await b.sync();
+    expect((again.unreadable, again.complete), (1, false));
+
+    // Once the record is deleted on the server, nothing is left unread.
+    core.handle(
+      'a',
+      SyncRequest(
+        since: 0,
+        changes: [
+          SyncChange(
+            kind: SyncEncryption.kind,
+            id: 'andere-id',
+            baseRevision: stored.length + 1,
+            updatedAt: t0,
+            deleted: true,
+          ),
+        ],
+      ),
+    );
+    final cleared = await b.sync();
+    expect((cleared.unreadable, cleared.complete), (0, true));
+  });
+
+  test('a run is complete when every record was readable', () async {
+    final a = Device(core);
+    final b = Device(core);
+    await a.connect('pw');
+    await b.connect('pw');
+    await a.teams.save(
+      Team(
+        id: 't1',
+        name: 'X',
+        version: const GameVersionId('red'),
+        updatedAt: t0,
+      ),
+    );
+    await a.sync();
+    await a.teams.delete('t1');
+    await a.sync();
+    final report = await b.sync();
+    expect((report.unreadable, report.complete), (0, true));
+  });
+
+  test('unreadable records survive saving the sync state', () {
+    final state = SyncState(cursor: 3, unreadable: {'x'});
+    final again = SyncState.fromJson(
+      jsonDecode(jsonEncode(state.toJson())) as Map<String, Object?>,
+    );
+    expect(again.unreadable, {'x'});
+    expect(SyncState().toJson(), isNot(contains('unreadable')));
   });
 }

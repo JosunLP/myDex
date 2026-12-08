@@ -26,7 +26,8 @@ Upgrade notes:
   every minute while it is open. One run at a time, longer pauses after network errors, and a
   pause with a clear message when the access key or sync password is rejected. The sync page
   shows the last sync, waiting changes, problems and whether everything was sent and received
-  (a run can stop early, e.g. in the background); the desktop sidebar shows the state.
+  (a run can stop early, e.g. in the background) – or how many records from the server it
+  cannot read, e.g. uploaded with an old sync password; the desktop sidebar shows the state.
   Off for new connections; existing connections keep automatic sending and also get the new
   start, foreground and once-a-minute fetches (ADR 0019).
 - **Desktop packages:** Windows MSI with Start menu entry and a WinGet manifest; macOS DMG

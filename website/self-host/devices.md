@@ -17,17 +17,19 @@ The sync password encrypts everything before it leaves the device (PBKDF2 + AES-
 - It is never stored or sent – only keys derived from it stay on the device.
 - **It cannot be recovered.** If you lose it, start over with a new password. All devices keep
   their data and upload it when they connect again, so first bring them to the same state:
-  1. Tap **Sync now** on every device with changes not sent yet (e.g. a team deleted offline),
-     then on **every** device once more so all receive them. Resolve any
-     [conflict copies](./conflicts) – that is a change too, so sync that device and then every
-     device again. Repeat until, after **Sync now**, every device in the same round shows
-     **Everything sent and received** and no error. A single sync can stop early (e.g. when the
-     app goes to the background); it then shows “Not everything synced yet” instead. Make no
-     further edits until step 3 is done.
+  1. Switch off **Sync automatically** on every device, so that none uploads anything on its own
+     while you work through these steps. Tap **Sync now** on every device with changes not sent
+     yet (e.g. a team deleted offline), then on **every** device once more so all receive them.
+     Resolve any [conflict copies](./conflicts) – that is a change too. Repeat the round over
+     all devices until every device in the same round shows **0 sent** in the last report and
+     **Everything sent and received** with no error; if any device sent something, the others
+     have not received it yet, so do another round. A single sync can stop early (e.g. when
+     the app goes to the background); it then shows “Not everything synced yet” instead. Make
+     no further edits until step 3 is done.
   2. On one device choose **Delete my data on the server**, then connect again with a new
      password.
   3. On **every other device** choose **Disconnect** and connect again with the same new
-     password.
+     password. Switch **Sync automatically** back on where you want it.
 
   **Disconnect** discards changes not sent yet. A device that could not sync before the wipe
   uploads its older copy when it connects again – e.g. a team deleted elsewhere comes back.
@@ -49,6 +51,11 @@ Switch it in More → Sync → **Sync automatically** (German: „Automatisch ab
 shows the last successful sync, how many changes are waiting and any problem that needs you.
 Changes made offline wait in an outbox – also across restarts – and are sent once the server is
 reachable again.
+
+If the server holds records this device cannot read – usually uploaded by a device still using an
+old sync password – the page says how many instead of “Everything sent and received”. Reconnect
+that other device with the current password, or start over as described under
+[The sync password](#the-sync-password).
 
 When the server is unreachable, automatic sync retries with growing pauses (15 seconds up to
 5 minutes). When the access key or the sync password is rejected it **pauses** and asks you to

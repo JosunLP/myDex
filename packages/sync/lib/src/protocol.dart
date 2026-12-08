@@ -192,6 +192,8 @@ class SyncResponse {
     this.results = const [],
     this.changes = const [],
     this.more = false,
+    this.unreadable = const {},
+    this.readable = const {},
   });
 
   factory SyncResponse.fromJson(Map<String, Object?> j) => SyncResponse(
@@ -216,6 +218,16 @@ class SyncResponse {
 
   /// More changes are available; fetch again right away.
   final bool more;
+
+  /// Local only, never sent: server record IDs in this response that this
+  /// device could not read (e.g. encrypted with another key, damaged) and
+  /// therefore skipped. Set by [EncryptingTransport].
+  final Set<String> unreadable;
+
+  /// Local only, never sent: server record IDs in this response that were
+  /// read or handled as a deletion – a record skipped earlier is no longer
+  /// unreadable once a newer version of it arrives here.
+  final Set<String> readable;
 
   Map<String, Object?> toJson() => {
     'protocol': syncProtocolVersion,

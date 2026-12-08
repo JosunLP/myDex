@@ -270,6 +270,7 @@
   "syncReport": "Zuletzt: {sent} gesendet, {received} empfangen",
   "syncComplete": "Alles gesendet und empfangen",
   "syncIncomplete": "Noch nicht alles abgeglichen – erneut auf „Jetzt abgleichen“ tippen",
+  "syncUnreadable": "{count} Einträge vom Server lassen sich hier nicht lesen – vermutlich mit einem anderen Sync-Passwort hochgeladen",
   "syncCopies": "{count} Konfliktkopien behalten",
   "syncError": "{error, select, unauthorized{Der Zugangsschlüssel ist ungültig.} insecureConnection{Nur HTTPS-Verbindungen sind erlaubt (außer zu diesem Gerät).} network{Der Server ist nicht erreichbar. Änderungen bleiben erhalten und werden später gesendet.} tooLarge{Zu viele Daten für eine Anfrage.} unsupportedProtocol{Der Server nutzt eine andere Version.} invalidRequest{Die Serveradresse ist ungültig.} notFound{Unter dieser Adresse läuft kein myDex-Sync-Server.} wrongPassphrase{Das Sync-Passwort passt nicht zu dem deiner anderen Geräte.} passphraseTooShort{Das Sync-Passwort braucht mindestens 8 Zeichen.} other{Der Server meldet einen Fehler. Änderungen bleiben erhalten.}}",
   "syncConflictLabel": "Konflikt",

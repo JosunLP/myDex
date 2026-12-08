@@ -15,8 +15,10 @@ class SyncState {
     Map<String, int>? revisions,
     Map<String, SyncChange>? outbox,
     this.lastSync,
+    Set<String>? unreadable,
   }) : revisions = revisions ?? {},
-       outbox = outbox ?? {};
+       outbox = outbox ?? {},
+       unreadable = unreadable ?? {};
 
   factory SyncState.fromJson(Map<String, Object?> j) => SyncState(
     cursor: j['cursor']! as int,
@@ -33,6 +35,10 @@ class SyncState {
     lastSync: j['lastSync'] == null
         ? null
         : DateTime.parse(j['lastSync']! as String),
+    unreadable: {
+      for (final id in (j['unreadable'] as List<Object?>?) ?? const [])
+        id! as String,
+    },
   );
 
   int cursor;
@@ -44,11 +50,16 @@ class SyncState {
   final Map<String, SyncChange> outbox;
   DateTime? lastSync;
 
+  /// Server records received but not readable here (see
+  /// [SyncResponse.unreadable]); while any is left, no run is complete.
+  final Set<String> unreadable;
+
   Map<String, Object?> toJson() => {
     'cursor': cursor,
     'revisions': revisions,
     'outbox': [for (final c in outbox.values) c.toJson()],
     if (lastSync != null) 'lastSync': lastSync!.toUtc().toIso8601String(),
+    if (unreadable.isNotEmpty) 'unreadable': [...unreadable],
   };
 }
 
@@ -153,6 +164,7 @@ class SyncReport {
     this.conflicts = 0,
     this.copies = 0,
     this.complete = true,
+    this.unreadable = 0,
   });
 
   final int sent;
@@ -165,8 +177,13 @@ class SyncReport {
   /// Whether the run ended with nothing left to do: the server had no further
   /// changes for this device and the outbox was empty. `false` when it
   /// stopped early (round limit, app went to the background) – then another
-  /// run is needed.
+  /// run is needed. Also `false` while records from the server could not be
+  /// read on this device ([unreadable]).
   final bool complete;
+
+  /// Server records skipped because this device cannot read them (e.g.
+  /// uploaded with another sync password, damaged).
+  final int unreadable;
 }
 
 /// Client side: collects local changes in an outbox and syncs them with the
@@ -317,10 +334,13 @@ class SyncClient {
         state.revisions[record.key] = record.revision;
         received++;
       }
+      state.unreadable
+        ..removeAll(response.readable)
+        ..addAll(response.unreadable);
       state.cursor = response.cursor;
       await stateStore.save(state);
       if (!response.more && state.outbox.isEmpty) {
-        complete = true;
+        complete = state.unreadable.isEmpty;
         break;
       }
     }
@@ -332,6 +352,7 @@ class SyncClient {
       conflicts: conflicts,
       copies: copies,
       complete: complete,
+      unreadable: state.unreadable.length,
     );
   }
 

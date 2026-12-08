@@ -270,6 +270,7 @@
   "syncReport": "Ultima volta: {sent} inviate, {received} ricevute",
   "syncComplete": "Tutto inviato e ricevuto",
   "syncIncomplete": "Non è ancora tutto sincronizzato: tocca di nuovo «Sincronizza ora»",
+  "syncUnreadable": "{count} record del server non sono leggibili qui: probabilmente caricati con un'altra password di sincronizzazione",
   "syncCopies": "{count} copie di conflitto conservate",
   "syncError": "{error, select, unauthorized{La chiave di accesso non è valida.} insecureConnection{Sono consentite solo connessioni HTTPS (tranne verso questo dispositivo).} network{Il server non è raggiungibile. Le modifiche restano e verranno inviate più tardi.} tooLarge{Troppi dati per una richiesta.} unsupportedProtocol{Il server usa un’altra versione.} invalidRequest{L’indirizzo del server non è valido.} notFound{Nessun server di sincronizzazione myDex a questo indirizzo.} wrongPassphrase{La password di sincronizzazione non corrisponde a quella degli altri dispositivi.} passphraseTooShort{La password di sincronizzazione deve avere almeno 8 caratteri.} other{Il server segnala un errore. Le modifiche restano.}}",
   "syncConflictLabel": "conflitto",

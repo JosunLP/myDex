@@ -360,9 +360,18 @@ class EncryptingTransport implements SyncTransport {
     }
 
     final incoming = <SyncRecord>[];
+    final unreadable = <String>{}, readable = <String>{};
     for (final r in response.changes) {
       final record = await _decryptRecord(r);
       if (record != null) incoming.add(record);
+      if (r.kind != SyncEncryption.kind) continue;
+      // A live record this key cannot open was not applied; deletions and
+      // other kinds (key check) have nothing to apply.
+      if (record == null && !r.deleted && r.data != null) {
+        unreadable.add(r.id);
+      } else {
+        readable.add(r.id);
+      }
     }
     await aliases.save(map);
     return SyncResponse(
@@ -370,6 +379,8 @@ class EncryptingTransport implements SyncTransport {
       results: results,
       changes: incoming,
       more: response.more,
+      unreadable: unreadable,
+      readable: readable,
     );
   }
 
