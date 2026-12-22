@@ -394,6 +394,8 @@
   "sectionProfile": "Steckbrief",
   "sectionDescription": "Beschreibung",
   "textFrom": "Aus {game}",
+  "dexEntryUntranslated": "Der Eintrag aus {game} ist nicht in dieser Sprache vorhanden – das ist der neueste übersetzte.",
+  "coverageNoDexTexts": "keine Pokédex-Einträge",
   "dexEntryFallback": "{game} hat keinen eigenen Eintrag zu diesem Pokémon – das ist der neueste vorhandene.",
   "dexEntryForms": "Der Eintrag gilt für die Art und beschreibt möglicherweise eine andere Form.",
   "dexEntryMore": "Einträge aus allen Spielen ({count})",

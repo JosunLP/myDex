@@ -26,7 +26,7 @@ final _word = RegExp(r"[\p{L}'’]+(?:-[\p{L}'’]+)*", unicode: true);
 
 /// After these a hyphen stands for an omitted part ("Feuer- und Eis-Attacken").
 const _suspended = {
-  'de': {'und', 'oder', 'bis', 'sowie', 'als', 'noch', 'statt', 'bzw'},
+  'de': {'und', 'u', 'oder', 'bis', 'sowie', 'als', 'noch', 'statt', 'bzw'},
   'en': {'and', 'or', 'to', 'nor'},
   'fr': {'et', 'ou', 'ni'},
   'es': {'y', 'o', 'u', 'e', 'ni'},
@@ -91,6 +91,8 @@ String cleanGameText(
           return capital ||
                   _digit.hasMatch('$before$after') ||
                   language == 'en' ||
+                  // Always hyphenated in French ("demi-journée").
+                  (language == 'fr' && before.toLowerCase() == 'demi') ||
                   words.contains('$before-$after'.toLowerCase())
               ? '$before-$after'
               : '$before$after';

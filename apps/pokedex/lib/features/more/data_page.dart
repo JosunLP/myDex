@@ -44,7 +44,7 @@ class DataPage extends ConsumerWidget {
                 '${l10n.coverageRow(row.formsConfirmed, row.formsUnavailable, row.formsGaps)}\n'
                 '${l10n.coverageLearnsets(row.learnsetEntries)} · '
                 '${row.encounterEntries == 0 ? l10n.coverageNoEncounters : l10n.coverageEncounters(row.encounterEntries)}'
-                '${row.dexTexts == 0 ? '' : ' · ${l10n.coverageDexTexts(row.dexTexts)}'}',
+                ' · ${row.dexTexts == 0 ? l10n.coverageNoDexTexts : l10n.coverageDexTexts(row.dexTexts)}',
               ),
               isThreeLine: true,
               leading: Icon(

@@ -85,12 +85,14 @@ the sequence number so that installed apps pick up a re-derived catalog.
   their region.
 - Edges to or from confirmed unavailable forms are hidden.
 - **Legends: Arceus:** the source lists the game's extra “use item” ways (instead of trading or
-  holding an item) without a game. They apply only there and replace the held-item way.
+  holding an item) under its version group. They apply only there and replace the held-item way.
 - **Legends: Z-A** takes place in Lumiose City only; places elsewhere in Kalos do not apply.
 - **Source errors** are listed by row in the builder (`_wrongEvolutionRows`), currently one:
   Feebas with a Meteorite.
 
-## Known gaps (visible in the data status)
+## Known gaps
+- The data status shows gaps in forms, learnsets, encounters and Pokédex entries per game, not
+  those in the other points of this list.
 - Pokédex entries and descriptions are imported (ADR 0021), effect texts are not. A few Z-Move
   variants, the Torque moves and the newest abilities have no German description.
 - The source has no encounter data for, among others, Brilliant Diamond/Shining Pearl, Legends:

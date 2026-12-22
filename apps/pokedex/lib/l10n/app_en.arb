@@ -1291,6 +1291,15 @@
       }
     }
   },
+  "dexEntryUntranslated": "The entry from {game} is not available in this language – this is the newest translated one.",
+  "@dexEntryUntranslated": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "coverageNoDexTexts": "no Pokédex entries",
   "dexEntryFallback": "{game} has no entry of its own for this Pokémon – this is the newest one.",
   "@dexEntryFallback": {
     "placeholders": {

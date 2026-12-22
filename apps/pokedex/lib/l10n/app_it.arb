@@ -394,6 +394,8 @@
   "sectionProfile": "Scheda",
   "sectionDescription": "Descrizione",
   "textFrom": "Da {game}",
+  "dexEntryUntranslated": "La voce di {game} non è disponibile in questa lingua: questa è la più recente tradotta.",
+  "coverageNoDexTexts": "nessuna voce del Pokédex",
   "dexEntryFallback": "{game} non ha una voce propria per questo Pokémon: questa è la più recente.",
   "dexEntryForms": "La voce riguarda la specie e può descrivere un’altra forma.",
   "dexEntryMore": "Voci di tutti i giochi ({count})",

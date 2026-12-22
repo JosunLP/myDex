@@ -39,13 +39,19 @@ GameDescription? descriptionFor(
       candidates.firstOrNull;
 }
 
-/// Entries of all games with equal texts merged, newest first.
+/// Whether [version] (or its base game) has an entry in any language.
+bool hasOwnDexEntry(List<DexEntry> entries, GameVersion version) => entries.any(
+  (e) => e.version == version.id || e.version == version.baseVersionId,
+);
+
+/// Entries of all games with equal texts merged, newest first. Entries
+/// without a translation stay in the list in their fallback language.
 List<(List<GameVersionId>, ResolvedText)> groupedDexEntries(
   List<DexEntry> entries,
   String language,
 ) {
   final byText = <String, (List<GameVersionId>, ResolvedText)>{};
-  for (final e in _inLanguage(entries, (e) => e.text, language).reversed) {
+  for (final e in entries.reversed) {
     final text = e.text.resolve(language);
     byText.putIfAbsent(text.text, () => ([], text)).$1.insert(0, e.version);
   }

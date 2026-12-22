@@ -394,6 +394,8 @@
   "sectionProfile": "Fiche",
   "sectionDescription": "Description",
   "textFrom": "Tiré de {game}",
+  "dexEntryUntranslated": "L’entrée de {game} n’existe pas dans cette langue – voici la plus récente traduite.",
+  "coverageNoDexTexts": "aucune entrée de Pokédex",
   "dexEntryFallback": "{game} n’a pas d’entrée pour ce Pokémon – voici la plus récente.",
   "dexEntryForms": "L’entrée concerne l’espèce et peut décrire une autre forme.",
   "dexEntryMore": "Entrées de tous les jeux ({count})",

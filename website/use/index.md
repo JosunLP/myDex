@@ -30,7 +30,8 @@ Open any Pokémon. Under its name myDex shows where the data comes from – in t
 Pokédex “Data as of” the newest game (German: „Datenstand“), in a game exactly that game.
 :::
 
-The Pokédex entry follows the game too; the speaker next to the name reads it aloud.
+The Pokédex entry follows the game too; the speaker next to the name reads the
+entry aloud in the language of the app.
 
 ## 3. Pick the Pokédex of the game
 

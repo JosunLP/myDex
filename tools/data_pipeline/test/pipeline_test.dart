@@ -51,6 +51,12 @@ void main() {
       expect(de('ein Käfer-\nPokémon'), 'ein Käfer-Pokémon');
       expect(de('Vorder- und Hinterbeine'), 'Vorder- und Hinterbeine');
       expect(de('5- bis 10-mal'), '5- bis 10-mal');
+      expect(
+        de('Normal- u. Kampf-\nAttacken treffen'),
+        'Normal- u. Kampf-Attacken treffen',
+      );
+      expect(cleanGameText('une demi-\njournée', 'fr'), 'une demi-journée');
+      expect(cleanGameText('une demi-\nseconde', 'fr'), 'une demi-seconde');
       expect(cleanGameText('peut-\nêtre', 'fr', words: words), 'peut-être');
       expect(cleanGameText('slow-\nmoving', 'en'), 'slow-moving');
     });

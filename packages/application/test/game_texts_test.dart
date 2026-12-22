@@ -65,6 +65,27 @@ void main() {
       expect(dexEntryFor(const [], _version('red'), 'de'), isNull);
     });
 
+    test('own entry without a translation is not a missing entry', () {
+      final partly = [
+        _entry('red', {'en': 'old'}),
+        _entry('sword', {'en': 'galar', 'fr': 'galar fr'}),
+      ];
+      expect(pick(_version('red'), lang: 'fr', of: partly), 'galar fr');
+      expect(hasOwnDexEntry(partly, _version('red')), isTrue);
+      expect(
+        hasOwnDexEntry(partly, _version('isle-sword', base: 'sword')),
+        isTrue,
+      );
+      expect(hasOwnDexEntry(partly, _version('colosseum')), isFalse);
+      expect(
+        [
+          for (final (_, text) in groupedDexEntries(partly, 'fr'))
+            (text.text, text.isFallback),
+        ],
+        [('galar fr', false), ('old', true)],
+      );
+    });
+
     test('grouped: equal texts once, newest first', () {
       final groups = groupedDexEntries([
         _entry('red', {'de': 'a'}),

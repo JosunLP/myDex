@@ -31,7 +31,8 @@ iOS, Windows, macOS, Linux.
 16. The version-independent International Pokédex is the default context, derived from the
     newest game data (ADR 0016).
 17. Each game shows its own regional Pokédexes (ADR 0017).
-18. Pokédex entries and descriptions from the games, newest one as fallback (ADR 0021).
+18. Texts from the games: Pokédex entries fall back to the newest one, descriptions to the
+    closest older one (ADR 0021).
 
 ## Layers
 

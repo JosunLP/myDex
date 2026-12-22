@@ -85,7 +85,12 @@ class DexEntrySection extends ConsumerWidget {
         ),
         if (!ownGame) ...[
           const SizedBox(height: Space.s),
-          Text(l10n.dexEntryFallback(version.name(lang)), style: hint),
+          Text(
+            hasOwnDexEntry(entries, version)
+                ? l10n.dexEntryUntranslated(version.name(lang))
+                : l10n.dexEntryFallback(version.name(lang)),
+            style: hint,
+          ),
         ],
         if (!form.isDefault) ...[
           const SizedBox(height: Space.s),
@@ -104,7 +109,12 @@ class DexEntrySection extends ConsumerWidget {
                     versions.map((v) => names[v] ?? v.value).join(' / '),
                     style: textTheme.labelLarge,
                   ),
-                  subtitle: Text(text.text, style: textTheme.bodyMedium),
+                  subtitle: Text(
+                    text.isFallback
+                        ? '${text.text}\n(${l10n.translationMissing(text.language)})'
+                        : text.text,
+                    style: textTheme.bodyMedium,
+                  ),
                 ),
             ],
           ),
