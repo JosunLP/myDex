@@ -12,6 +12,7 @@ import '../../widgets/game_context_selector.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/type_badge.dart';
 import 'detail_sections.dart';
+import 'dex_entry_section.dart';
 
 /// A move in the selected game, its history and who learns it.
 class MovePage extends ConsumerWidget {
@@ -50,6 +51,9 @@ class MovePage extends ConsumerWidget {
             ? na.compareTo(nb)
             : a.form.value.compareTo(b.form.value);
       });
+    final description = profile == null
+        ? null
+        : gameDescription(ref, details.moveDescriptions(moveId), lang);
     String num(int? v) => v?.toString() ?? l10n.valueNone;
     final tint = profile == null ? scheme.primary : typeColor(profile.type);
 
@@ -95,15 +99,21 @@ class MovePage extends ConsumerWidget {
                         spacing: Space.s,
                         runSpacing: Space.s,
                         children: [
-                          _Fact(l10n.moveType, TypeBadge(profile.type)),
-                          _Fact(
+                          FactTile(l10n.moveType, TypeBadge(profile.type)),
+                          FactTile(
                             l10n.moveCategory,
                             Text(l10n.damageClass(profile.damageClass.name)),
                           ),
-                          _Fact(l10n.movePower, Text(num(profile.power))),
-                          _Fact(l10n.moveAccuracy, Text(num(profile.accuracy))),
-                          _Fact(l10n.movePp, Text(num(profile.pp))),
-                          _Fact(l10n.movePriority, Text('${profile.priority}')),
+                          FactTile(l10n.movePower, Text(num(profile.power))),
+                          FactTile(
+                            l10n.moveAccuracy,
+                            Text(num(profile.accuracy)),
+                          ),
+                          FactTile(l10n.movePp, Text(num(profile.pp))),
+                          FactTile(
+                            l10n.movePriority,
+                            Text('${profile.priority}'),
+                          ),
                         ],
                       ),
                   ],
@@ -114,9 +124,16 @@ class MovePage extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: Space.l),
               child: Column(
                 children: [
-                  if (history.length > 1)
+                  if (description != null)
                     DetailSection(
                       index: 0,
+                      title: l10n.sectionDescription,
+                      icon: Icons.menu_book_outlined,
+                      child: description,
+                    ),
+                  if (history.length > 1)
+                    DetailSection(
+                      index: 1,
                       title: l10n.moveHistory,
                       icon: Icons.history_rounded,
                       child: Column(
@@ -140,7 +157,7 @@ class MovePage extends ConsumerWidget {
                       ),
                     ),
                   DetailSection(
-                    index: 1,
+                    index: 2,
                     title: national
                         ? l10n.moveLearnersNational
                         : l10n.moveLearners(gameName),
@@ -190,48 +207,5 @@ class MovePage extends ConsumerWidget {
       }
     }
     return result;
-  }
-}
-
-/// A labelled value as a small tile.
-class _Fact extends StatelessWidget {
-  const _Fact(this.label, this.value);
-  final String label;
-  final Widget value;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      constraints: const BoxConstraints(minWidth: 96),
-      padding: const EdgeInsets.symmetric(
-        horizontal: Space.m,
-        vertical: Space.s + 2,
-      ),
-      decoration: BoxDecoration(
-        color: scheme.surface.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(Radii.m),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: Theme.of(
-              context,
-            ).textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: Space.xs),
-          DefaultTextStyle.merge(
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontFeatures: tabularFigures,
-              fontWeight: FontWeight.w800,
-            ),
-            child: value,
-          ),
-        ],
-      ),
-    );
   }
 }

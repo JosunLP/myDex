@@ -30,6 +30,9 @@ iOS, Windows, macOS, Linux.
 15. Signed catalog updates via your own sync server (ADR 0015).
 16. The version-independent International Pokédex is the default context, derived from the
     newest game data (ADR 0016).
+17. Each game shows its own regional Pokédexes (ADR 0017).
+18. Texts from the games: Pokédex entries fall back to the newest one, descriptions to the
+    closest older one (ADR 0021).
 
 ## Layers
 

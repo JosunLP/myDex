@@ -273,6 +273,89 @@ void main() {
     });
   });
 
+  group('In-game texts', () {
+    test('every species has a category and an entry in all UI languages', () {
+      for (final s in catalog.species.values) {
+        final entries = details.dexEntries(s.id);
+        for (final lang in ['de', 'en', 'fr', 'es', 'it']) {
+          expect(s.genus.has(lang), isTrue, reason: '${s.id.value} $lang');
+          expect(
+            entries.any((e) => e.text.has(lang)),
+            isTrue,
+            reason: '${s.id.value} $lang',
+          );
+        }
+      }
+      expect(
+        catalog.species[const SpeciesId('pikachu')]!.genus('de'),
+        'Maus-Pokémon',
+      );
+    });
+
+    test('entries are chronological and clean', () {
+      final entries = details.dexEntries(const SpeciesId('pikachu'));
+      expect(entries.first.version.value, 'red');
+      final order = [
+        for (final e in entries)
+          catalog.contextFor(e.version).versionGroup.order,
+      ];
+      expect(order, [...order]..sort());
+      for (final e in entries) {
+        for (final text in e.text.allValues) {
+          expect(text, isNot(matches(r'[\x00-\x1f\u00ad]')));
+        }
+      }
+    });
+
+    test('games without own entries: base game, otherwise the newest', () {
+      String? source(String species, String version) => dexEntryFor(
+        details.dexEntries(SpeciesId(species)),
+        ctx(version).version,
+        'de',
+      )?.version.value;
+      expect(source('pikachu', 'red'), 'red');
+      expect(source('pikachu', 'the-crown-tundra-shield'), 'shield');
+      final newest = details.dexEntries(const SpeciesId('ekans')).last;
+      expect(source('ekans', 'champions'), newest.version.value);
+      expect(source('ekans', 'national'), newest.version.value);
+    });
+
+    test('moves and abilities have descriptions, no placeholders', () {
+      final bolt = details.moveDescriptions(const MoveId('thunderbolt'));
+      expect(bolt.first.versionGroup.value, 'gold-silver');
+      expect(bolt.last.text.has('de'), isTrue);
+      // Cut in the newest games: only real descriptions are left.
+      final newest = details
+          .moveDescriptions(const MoveId('hidden-power'))
+          .last;
+      expect(newest.text('en'), isNot(contains('can’t be used')));
+      expect(
+        details.abilityDescriptions(const AbilityId('static')),
+        isNotEmpty,
+      );
+      expect(details.moveDescriptions(const MoveId('?')), isEmpty);
+    });
+
+    test('profile data', () {
+      final pikachu = catalog.species[const SpeciesId('pikachu')]!;
+      expect(pikachu.genderRate, 4);
+      expect(pikachu.captureRate, 190);
+      expect([for (final g in pikachu.eggGroups) g('de')], ['Feld', 'Fee']);
+      expect(
+        catalog.species[const SpeciesId('magnemite')]!.genderRate,
+        Species.genderless,
+      );
+      final form = catalog.forms[const FormId('pikachu')]!;
+      expect((form.height, form.weight), (4, 60));
+      expect(form.evYield, {Stat.speed: 2});
+      expect(
+        catalog.forms[const FormId('venusaur-gmax')]!.weight,
+        isNull,
+        reason: 'the games show none',
+      );
+    });
+  });
+
   group('Evolutions', () {
     List<String> family(String form, String version) => [
       for (final e in queries.detail(FormId(form), ctx(version)).evolutions)
@@ -303,6 +386,14 @@ void main() {
         catalog.locationNames[const LocationId('mt-coronet')]!('de'),
         isNotEmpty,
       );
+    });
+
+    test('places of Kalos are not in Legends: Z-A', () {
+      final ways = queries
+          .detail(const FormId('magneton'), ctx('legends-za'))
+          .evolutions
+          .where((e) => e.to.id.value == 'magnezone');
+      expect(ways.where((e) => e.condition is AtLocation), isEmpty);
     });
 
     test('Eevee has several evolutions', () {

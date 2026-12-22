@@ -128,6 +128,7 @@ class GameVersion {
     required this.id,
     required this.versionGroupId,
     required this.name,
+    this.baseVersionId,
   });
 
   factory GameVersion.fromJson(Map<String, Object?> j) => GameVersion(
@@ -139,4 +140,8 @@ class GameVersion {
   final GameVersionId id;
   final VersionGroupId versionGroupId;
   final LocalizedText name;
+
+  /// For expansions the edition they extend (e.g. Sword for the Isle of
+  /// Armor in Sword).
+  final GameVersionId? baseVersionId;
 }

@@ -84,9 +84,17 @@ the sequence number so that installed apps pick up a re-derived catalog.
 - Regional evolutions (e.g. Pikachu → Alolan Raichu in Alola) replace the general evolution in
   their region.
 - Edges to or from confirmed unavailable forms are hidden.
+- **Legends: Arceus:** the source lists the game's extra “use item” ways (instead of trading or
+  holding an item) under its version group. They apply only there and replace the held-item way.
+- **Legends: Z-A** takes place in Lumiose City only; places elsewhere in Kalos do not apply.
+- **Source errors** are listed by row in the builder (`_wrongEvolutionRows`), currently one:
+  Feebas with a Meteorite.
 
-## Known gaps (visible in the data status)
-- Pokédex and effect texts are not imported yet.
+## Known gaps
+- The data status shows gaps in forms, learnsets, encounters and Pokédex entries per game, not
+  those in the other points of this list.
+- Pokédex entries and descriptions are imported (ADR 0021), effect texts are not. A few Z-Move
+  variants, the Torque moves and the newest abilities have no German description.
 - The source has no encounter data for, among others, Brilliant Diamond/Shining Pearl, Legends:
   Arceus, Scarlet/Violet (including DLC), Legends: Z-A, Mega Dimension and Champions.
 - Concrete event distributions (periods, codes) and transfers between generations are not

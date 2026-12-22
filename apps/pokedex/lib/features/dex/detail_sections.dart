@@ -383,3 +383,46 @@ class InfoPill extends StatelessWidget {
     return tooltip == null ? pill : Tooltip(message: tooltip, child: pill);
   }
 }
+
+/// A labelled value as a small tile.
+class FactTile extends StatelessWidget {
+  const FactTile(this.label, this.value, {super.key});
+  final String label;
+  final Widget value;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      constraints: const BoxConstraints(minWidth: 96),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.m,
+        vertical: Space.s + 2,
+      ),
+      decoration: BoxDecoration(
+        color: scheme.surface.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(Radii.m),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: Theme.of(
+              context,
+            ).textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: Space.xs),
+          DefaultTextStyle.merge(
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontFeatures: tabularFigures,
+              fontWeight: FontWeight.w800,
+            ),
+            child: value,
+          ),
+        ],
+      ),
+    );
+  }
+}

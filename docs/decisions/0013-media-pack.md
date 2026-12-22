@@ -39,6 +39,8 @@ also in the Android flavor without internet permission, and reflect the game con
   thumbnails. Only opaque pixels without outlines and highlights are counted, sorted into colour
   cubes and weighted by chroma; the result is the average of the heaviest cube. Versioned as
   `c1`, deterministic. Without a media pack the colour of the first type is used.
+- **Revision** (addendum): it also names the catalog snapshot and rules the forms come from, so
+  that installed apps replace the pack when only those change.
 - **Not included:** shiny artwork and HOME renders.
 
 ## Consequences

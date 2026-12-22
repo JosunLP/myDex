@@ -8,6 +8,7 @@ import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../widgets/search_picker.dart';
+import '../../widgets/stat_bars.dart';
 import '../../widgets/type_badge.dart';
 import 'team_widgets.dart';
 
@@ -173,7 +174,7 @@ class MemberEditorPage extends ConsumerWidget {
                     child: Text(
                       n.isNeutral
                           ? n.name(lang)
-                          : '${n.name(lang)} (+${_statLabel(l10n, n.increased!)} −${_statLabel(l10n, n.decreased!)})',
+                          : '${n.name(lang)} (+${statLabel(l10n, n.increased!)} −${statLabel(l10n, n.decreased!)})',
                     ),
                   ),
               ],
@@ -306,7 +307,7 @@ class MemberEditorPage extends ConsumerWidget {
             values: member.ivs,
             max: modern ? 31 : 15,
             defaultValue: modern ? 31 : 15,
-            labels: (s) => _statLabel(l10n, s, unified: !modern),
+            labels: (s) => statLabel(l10n, s, unified: !modern),
             onChanged: (s, v) => update(
               member.copyWith(
                 ivs: _withLinkedSpecial(member.ivs, s, v, !modern),
@@ -324,7 +325,7 @@ class MemberEditorPage extends ConsumerWidget {
             values: member.evs,
             max: modern ? 252 : 65535,
             defaultValue: 0,
-            labels: (s) => _statLabel(l10n, s, unified: !modern),
+            labels: (s) => statLabel(l10n, s, unified: !modern),
             onChanged: (s, v) => update(
               member.copyWith(
                 evs: _withLinkedSpecial(member.evs, s, v, !modern),
@@ -360,19 +361,6 @@ class MemberEditorPage extends ConsumerWidget {
     stat: value,
     if (linked && stat == Stat.specialAttack) Stat.specialDefense: value,
   };
-
-  static String _statLabel(
-    AppLocalizations l10n,
-    Stat s, {
-    bool unified = false,
-  }) => switch (s) {
-    Stat.hp => l10n.statHp,
-    Stat.attack => l10n.statAttack,
-    Stat.defense => l10n.statDefense,
-    Stat.specialAttack => unified ? l10n.statSpecial : l10n.statSpAtk,
-    Stat.specialDefense => l10n.statSpDef,
-    Stat.speed => l10n.statSpeed,
-  };
 }
 
 class _StatsTable extends StatelessWidget {
@@ -394,7 +382,7 @@ class _StatsTable extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  MemberEditorPage._statLabel(l10n, s, unified: unifiedSpecial),
+                  statLabel(l10n, s, unified: unifiedSpecial),
                   style: Theme.of(context).textTheme.labelMedium,
                 ),
                 Text(

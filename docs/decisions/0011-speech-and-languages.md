@@ -11,9 +11,9 @@ Status: accepted
   permission.
 - **Without an engine** the button stays visible but disabled, with a hint; the help names
   suitable engines.
-- **Content:** a summary built from catalog facts of the selected game (name, number,
-  availability, types, abilities, evolutions). Pokédex texts from the games are not read as long
-  as they are not cleared in the rights inventory.
+- **Content:** a name and category, then the Pokédex entry like in the games (ADR 0021), then a
+  summary built from catalog facts of the selected game (number, availability, types, abilities,
+  evolutions).
 - **Language:** sentences and names in the app language so that the pronunciation matches the
   voice – regardless of a different data language.
 - **UI languages:** German, English, French, Spanish, Italian; selectable or following the

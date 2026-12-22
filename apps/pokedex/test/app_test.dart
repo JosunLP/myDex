@@ -335,7 +335,7 @@ void main() {
   testWidgets(
     'switching games changes type, stats and abilities consistently',
     (tester) async {
-      await _pump(tester, const Size(500, 1600));
+      await _pump(tester, const Size(500, 2400));
       // Clefairy is not in the roster of Champions (newest game).
       await _selectGame(tester, 'Rot');
       await _search(tester, 'Piepi');
@@ -880,11 +880,31 @@ void main() {
     await tester.tap(find.widgetWithText(ListTile, 'Pikachu'));
     await tester.pumpAndSettle();
 
+    final details = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).first),
+    ).read(catalogDetailsProvider);
     await tester.tap(find.byTooltip('Vorlesen'));
     await tester.pump();
     final (text, language) = h.speaker.spoken.single;
     expect(language, 'de');
-    expect(text, startsWith('Pikachu, Nummer 25.'));
+    // Like the Pokédex in the games: name, category, entry, then the facts.
+    const intro = 'Pikachu, Maus-Pokémon. ';
+    expect(text, startsWith(intro));
+    final entry = dexEntryFor(
+      details.dexEntries(const SpeciesId('pikachu')),
+      GameVersion(
+        id: const GameVersionId('gold'),
+        versionGroupId: const VersionGroupId('gold-silver'),
+        name: const LocalizedText({}),
+      ),
+      'de',
+    )!;
+    expect(entry.version.value, 'gold');
+    expect(
+      text.substring(intro.length),
+      startsWith('${entry.text('de')} Nummer 25.'),
+    );
+    expect(find.text(entry.text('de')), findsOneWidget);
     expect(text, contains('Typ Elektro.'));
     expect(text, contains('Entwickelt sich aus Pichu'));
     expect(find.byTooltip('Vorlesen beenden'), findsOneWidget);
@@ -900,6 +920,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byTooltip('Vorlesen'), findsOneWidget);
     expect(h.speaker.spoken, hasLength(2));
+  });
+
+  testWidgets('Pokédex entry: newest, per game, fallback and all games', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(500, 2400));
+    await _search(tester, 'pikachu');
+    await tester.tap(find.widgetWithText(ListTile, 'Pikachu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Maus-Pokémon'), findsOneWidget);
+    expect(find.text('Pokédex-Eintrag'), findsOneWidget);
+    expect(find.text('Aus Legenden: Z-A'), findsOneWidget);
+    expect(find.text('Steckbrief'), findsOneWidget);
+    expect(find.text('0,4 m'), findsOneWidget);
+    expect(find.text('50 % männlich, 50 % weiblich'), findsOneWidget);
+    expect(find.text('190 / 255'), findsOneWidget);
+
+    // Red has its own entry; gender and current values do not apply.
+    await _selectGame(tester, 'Rot');
+    expect(find.text('Aus Rot'), findsOneWidget);
+    expect(find.text('50 % männlich, 50 % weiblich'), findsNothing);
+    expect(find.text('190 / 255'), findsNothing);
+
+    // Colosseum has none: the newest one, and the page says so.
+    await _selectGame(tester, 'Colosseum');
+    expect(find.text('Aus Legenden: Z-A'), findsOneWidget);
+    expect(find.textContaining('keinen eigenen Eintrag'), findsOneWidget);
+
+    await tester.tap(find.textContaining('Einträge aus allen Spielen'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Blattgrün'), findsWidgets);
   });
 
   testWidgets('International Pokédex: default, newest data, picker', (
@@ -1077,6 +1128,8 @@ void main() {
       300,
       scrollable: _detailScrollable(),
     );
+    await tester.ensureVisible(raichu);
+    await tester.pumpAndSettle();
     await tester.tap(raichu);
     await tester.pumpAndSettle();
     expect(

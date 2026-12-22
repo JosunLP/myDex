@@ -38,4 +38,4 @@ could not be shown at all.
   keep their catalog.
 - Collection progress, team pickers and the global checklist keep using every Pokémon of the
   game; only the Dex list follows the chosen Pokédex.
-- Pokédex entries (flavour texts) remain out of scope (ADR 0008).
+- Pokédex entries (flavour texts) were out of scope here; they came with ADR 0021.

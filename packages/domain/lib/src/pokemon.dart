@@ -17,6 +17,13 @@ class Species {
     this.hatchable = false,
     this.generation = 0,
     this.mythical = false,
+    this.legendary = false,
+    this.genus = const LocalizedText({}),
+    this.genderRate,
+    this.captureRate,
+    this.baseFriendship,
+    this.hatchCycles,
+    this.eggGroups = const [],
   });
 
   factory Species.fromJson(Map<String, Object?> j) => Species(
@@ -43,6 +50,24 @@ class Species {
   /// Mythical Pokémon (e.g. Mew, Celebi): usually only obtainable through
   /// event distributions.
   final bool mythical;
+  final bool legendary;
+
+  /// Category as shown in the Pokédex (e.g. "Mouse Pokémon"); empty if the
+  /// source has none.
+  final LocalizedText genus;
+
+  /// Chance of being female in eighths, [genderless] without a gender;
+  /// `null` = unknown.
+  final int? genderRate;
+  static const genderless = -1;
+
+  /// Current values; the source has no history of them.
+  final int? captureRate;
+  final int? baseFriendship;
+
+  /// Egg cycles until hatching.
+  final int? hatchCycles;
+  final List<LocalizedText> eggGroups;
 }
 
 @immutable
@@ -117,6 +142,9 @@ class PokemonForm {
     required this.profiles,
     this.name,
     this.aliases = const [],
+    this.height,
+    this.weight,
+    this.evYield = const {},
   });
 
   factory PokemonForm.fromJson(Map<String, Object?> j) => PokemonForm(
@@ -143,6 +171,16 @@ class PokemonForm {
   final LocalizedText? name;
   final List<String> aliases;
   final Map<VersionGroupId, FormGameProfile> profiles;
+
+  /// Height in decimetres; `null` if the source has no value.
+  final int? height;
+
+  /// Weight in hectograms; `null` if the source has no value or the game
+  /// shows none (Gigantamax forms).
+  final int? weight;
+
+  /// Effort values gained by defeating this form (current values).
+  final Map<Stat, int> evYield;
 
   /// A missing profile is a data gap – not "unavailable".
   FormGameProfile profileFor(VersionGroupId group) =>

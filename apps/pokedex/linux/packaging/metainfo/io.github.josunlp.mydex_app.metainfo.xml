@@ -43,6 +43,15 @@
     <display_length compare="ge">360</display_length>
   </requires>
   <releases>
+    <release version="1.4.0" date="2026-12-22">
+      <description>
+        <p>
+          Pokédex entries of every game, shown and read aloud right after name and category; a
+          profile with size, gender ratio and egg groups; descriptions of moves and abilities;
+          and fewer data gaps in the newest games.
+        </p>
+      </description>
+    </release>
     <release version="1.3.0" date="2026-12-08">
       <description>
         <p>

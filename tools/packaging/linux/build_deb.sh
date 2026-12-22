@@ -67,9 +67,12 @@ Comment: Covers the code written for myDex only. The third-party material
 
 Files: opt/$PKG_NAME/data/flutter_assets/assets/catalog/*
 Copyright: 2013-2023 Paul Hallett and PokéAPI contributors
-License: BSD-3-Clause
- Catalog data derived from PokéAPI. Full licence text: pokeapi.txt in the
- licence directory named above. Pokémon and Pokémon character names are
+ Nintendo, Game Freak, The Pokémon Company (texts from the games)
+License: BSD-3-Clause and other
+ Catalog data derived from PokéAPI: BSD-3-Clause. Full licence text:
+ pokeapi.txt in the licence directory named above. The texts from the games
+ (Pokédex entries, move and ability descriptions) belong to their owners and
+ are not licensed by the myDex authors or PokéAPI. Pokémon and Pokémon character names are
  trademarks of Nintendo.
 
 Files: opt/$PKG_NAME/data/flutter_assets/assets/media/*

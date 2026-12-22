@@ -5,6 +5,7 @@ export 'src/acquisition.dart';
 export 'src/catalog_details.dart';
 export 'src/catalog_snapshot.dart';
 export 'src/collection_views.dart';
+export 'src/game_texts.dart';
 export 'src/media.dart';
 export 'src/national_details.dart';
 export 'src/national_dex.dart';

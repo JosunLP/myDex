@@ -23,8 +23,8 @@ data” rather than “not catchable”, and team checks report “insufficient 
 
 ## How complete is my game?
 
-More → **Data and coverage** shows, for each game, how many Pokémon, moves and encounters the
-catalog has. The same page shows the catalog revision and the source.
+More → **Data and coverage** shows, for each game, how many Pokémon, moves, encounters and
+Pokédex entries the catalog has. The same page shows the catalog revision and the source.
 
 Rules and known gaps: [ADR 0005](https://github.com/JosunLP/myDex/blob/main/docs/decisions/0005-availability-states.md)
 and [ADR 0008](https://github.com/JosunLP/myDex/blob/main/docs/decisions/0008-data-source-and-derivation-rules.md).

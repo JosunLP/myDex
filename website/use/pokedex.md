@@ -25,6 +25,22 @@ abilities, moves and their power, locations, evolution conditions and the team c
 Pokémon that are confirmed not to exist in the game are hidden; for Pokémon without research
 data you see a [data gap](./data-gaps) instead.
 
+## Pokédex entry and profile
+
+Under the name myDex shows the Pokémon's category, below it the **Pokédex entry**: the text of
+the selected game, in the International Pokédex the newest one. If your game has no text for the
+Pokémon, you see the **newest existing entry** and a note about it. The label always names the
+game the text comes from; **Entries from all games** opens the others.
+
+- **Read aloud** (speaker next to the name) works like the Pokédex in the games: name and
+  category, then the entry, then number, types, abilities and evolutions.
+- Entries exist per species. For other forms, such as Alolan Raichu, a note says that the text
+  may describe a different form.
+- The **profile** lists height, weight, gender ratio and egg groups. Catch rate, friendship, egg
+  cycles and EV yield are known only with their current values, so they appear only in the
+  International Pokédex.
+- Moves and abilities have their description on their own pages, also matching the game.
+
 ## Regional Pokédexes
 
 A regional Pokédex is the game's own list with its own numbers – Pikachu is #0025 nationally
@@ -36,5 +52,6 @@ shows both numbers.
   (for example HOME-only Pokémon), sorted by national number.
 - The choice is remembered per game.
 
-Background: [ADR 0016](https://github.com/JosunLP/myDex/blob/main/docs/decisions/0016-international-pokedex.md)
-and [ADR 0017](https://github.com/JosunLP/myDex/blob/main/docs/decisions/0017-regional-pokedexes.md).
+Background: [ADR 0016](https://github.com/JosunLP/myDex/blob/main/docs/decisions/0016-international-pokedex.md),
+[ADR 0017](https://github.com/JosunLP/myDex/blob/main/docs/decisions/0017-regional-pokedexes.md)
+and [ADR 0021](https://github.com/JosunLP/myDex/blob/main/docs/decisions/0021-in-game-texts.md).

@@ -92,15 +92,29 @@ class _SnapshotLoader {
         ),
     ];
 
+    final versionIds = {
+      for (final r in db.select('SELECT rid, id FROM version'))
+        r['rid'] as int: GameVersionId(r['id'] as String),
+    };
     final versions = [
       for (final r in db.select('SELECT * FROM version ORDER BY rid'))
         GameVersion(
           id: GameVersionId(r['id'] as String),
           versionGroupId: groupIds[r['version_group'] as int]!,
           name: _name('version', r['rid'] as int),
+          baseVersionId: versionIds[r['base'] as int?],
         ),
     ];
 
+    final eggGroups = <int, List<LocalizedText>>{};
+    for (final r in db.select(
+      'SELECT species, egg_group FROM species_egg_group '
+      'ORDER BY species, egg_group',
+    )) {
+      eggGroups
+          .putIfAbsent(r['species'] as int, () => [])
+          .add(_name('egg_group', r['egg_group'] as int));
+    }
     final speciesIds = <int, SpeciesId>{};
     final species = [
       for (final r in db.select('SELECT * FROM species'))
@@ -111,6 +125,13 @@ class _SnapshotLoader {
           hatchable: r['hatchable'] == 1,
           generation: r['generation'] as int,
           mythical: r['mythical'] == 1,
+          legendary: r['legendary'] == 1,
+          genus: _name('genus', r['rid'] as int),
+          genderRate: r['gender_rate'] as int?,
+          captureRate: r['capture_rate'] as int?,
+          baseFriendship: r['base_friendship'] as int?,
+          hatchCycles: r['hatch_cycles'] as int?,
+          eggGroups: eggGroups[r['rid'] as int] ?? const [],
         ),
     ];
 
@@ -226,6 +247,19 @@ class _SnapshotLoader {
           isDefault: r['is_default'] == 1,
           name: r['own_name'] == 1 ? _name('form', r['rid'] as int) : null,
           profiles: profiles[r['rid'] as int] ?? const {},
+          height: r['height'] as int?,
+          weight: r['weight'] as int?,
+          evYield: {
+            for (final (stat, column) in const [
+              (Stat.hp, 'ev_hp'),
+              (Stat.attack, 'ev_atk'),
+              (Stat.defense, 'ev_def'),
+              (Stat.specialAttack, 'ev_spa'),
+              (Stat.specialDefense, 'ev_spd'),
+              (Stat.speed, 'ev_spe'),
+            ])
+              if (r[column] as int case final v when v > 0) stat: v,
+          },
         ),
     ];
 
@@ -673,6 +707,59 @@ class SqliteCatalogDetails implements CatalogDetails {
   }
 
   @override
+  List<DexEntry> dexEntries(SpeciesId species) {
+    final byVersion = <int, Map<String, String>>{};
+    for (final r in _db.select(
+      '''SELECT d.version, d.lang, x.text FROM dex_entry d
+         JOIN game_text x ON x.rid = d.text
+         JOIN version v ON v.rid = d.version
+         JOIN version_group g ON g.rid = v.version_group
+         WHERE d.species = (SELECT rid FROM species WHERE id = ?)
+         ORDER BY g.sort, v.rid''',
+      [species.value],
+    )) {
+      byVersion.putIfAbsent(
+        r['version'] as int,
+        () => {},
+      )[r['lang'] as String] = r['text'] as String;
+    }
+    return [
+      for (final MapEntry(:key, :value) in byVersion.entries)
+        DexEntry(GameVersionId(_versionId[key]!), LocalizedText(value)),
+    ];
+  }
+
+  @override
+  List<GameDescription> moveDescriptions(MoveId move) =>
+      _descriptions('move', move.value);
+
+  @override
+  List<GameDescription> abilityDescriptions(AbilityId ability) =>
+      _descriptions('ability', ability.value);
+
+  /// [kind] is also the name of the entity's table.
+  List<GameDescription> _descriptions(String kind, String id) {
+    final byGroup = <int, Map<String, String>>{};
+    for (final r in _db.select(
+      '''SELECT d.version_group, d.lang, x.text FROM description d
+         JOIN game_text x ON x.rid = d.text
+         JOIN version_group g ON g.rid = d.version_group
+         WHERE d.kind = ? AND d.ref = (SELECT rid FROM $kind WHERE id = ?)
+         ORDER BY g.sort''',
+      [kind, id],
+    )) {
+      byGroup.putIfAbsent(
+        r['version_group'] as int,
+        () => {},
+      )[r['lang'] as String] = r['text'] as String;
+    }
+    return [
+      for (final MapEntry(:key, :value) in byGroup.entries)
+        GameDescription(VersionGroupId(_groupId[key]!), LocalizedText(value)),
+    ];
+  }
+
+  @override
   List<EntityHit> searchEntities(String query, {int limit = 30}) {
     final normalized = normalizeSearchText(query).replaceAll('"', '');
     final tokens = normalized.split(' ').where((t) => t.isNotEmpty).toList();
@@ -710,6 +797,7 @@ class SqliteCatalogDetails implements CatalogDetails {
         formsGaps: r['forms_gaps'] as int,
         learnsetEntries: r['learnset_entries'] as int,
         encounterEntries: r['encounter_entries'] as int,
+        dexTexts: r['dex_texts'] as int,
       ),
   ];
 

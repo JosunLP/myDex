@@ -15,7 +15,7 @@ const testSubset = {
 /// Version of the derivation rules (ADR 0008). Bump it with every rule change
 /// that alters the catalog for the same source snapshot – otherwise installed
 /// apps do not recognize the new catalog.
-const catalogRules = 2;
+const catalogRules = 3;
 
 /// Sequence of the catalog packs: source snapshot time, schema version and
 /// rules version (two digits each).
@@ -164,8 +164,11 @@ bool _build(SourceTables tables, BuildOptions options, File out) {
 Future<void> _media(Directory root) async {
   final catalogDir = Directory('${root.path}/build/catalog');
   final cache = Directory('${root.path}/.dart_tool/sprites/$spritesCommit');
+  // The catalog decides which sprites are needed, so its state is part of the
+  // revision: installed apps only replace a pack with a new revision.
   final revision =
-      'sprites-${spritesCommit.substring(0, 7)}-m$mediaSchemaVersion-$artworkProcess-$artworkColorProcess-$stillProcess';
+      'sprites-${spritesCommit.substring(0, 7)}-m$mediaSchemaVersion-$artworkProcess-$artworkColorProcess-$stillProcess'
+      '-c${pokeApiCommit.substring(0, 7)}-r$catalogRules';
   for (final (catalog, rev, pack, manifest) in [
     (
       'catalog.sqlite',

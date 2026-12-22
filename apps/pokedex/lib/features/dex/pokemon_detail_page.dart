@@ -23,10 +23,12 @@ import '../../widgets/stat_bars.dart';
 import '../../widgets/type_badge.dart';
 import 'acquisition_section.dart';
 import 'detail_sections.dart';
+import 'dex_entry_section.dart';
 import 'dex_page.dart';
 import 'gallery_section.dart';
 import 'learnset_section.dart';
 import 'pokemon_speech.dart';
+import 'profile_section.dart';
 
 /// Standalone detail page for narrow windows. Swipe sideways to browse the
 /// current Dex results.
@@ -154,6 +156,8 @@ class PokemonDetailView extends ConsumerWidget {
     final name = catalog.displayName(d.form).resolve(lang);
     final gameName = ctx.version.name(lang);
     final profile = d.profile;
+    final entries = ref.watch(catalogDetailsProvider).dexEntries(d.species.id);
+    final entry = dexEntryFor(entries, ctx.version, lang);
 
     var i = 0;
     final sections = <Widget>[
@@ -166,6 +170,19 @@ class PokemonDetailView extends ConsumerWidget {
             gameName: gameName,
           ),
         ),
+      if (entry != null)
+        DetailSection(
+          index: i++,
+          title: l10n.sectionDexEntry,
+          icon: Icons.menu_book_outlined,
+          child: DexEntrySection(entries: entries, entry: entry, form: d.form),
+        ),
+      DetailSection(
+        index: i++,
+        title: l10n.sectionProfile,
+        icon: Icons.straighten,
+        child: ProfileSection(detail: d),
+      ),
       if (profile.baseStats != null)
         DetailSection(
           index: i++,
@@ -403,11 +420,18 @@ class _Header extends ConsumerWidget {
                     d,
                     l10n,
                     catalog,
+                    ref.read(catalogDetailsProvider).dexEntries(d.species.id),
                     Localizations.localeOf(context).languageCode,
                   ),
                 ),
               ],
             ),
+            if (d.species.genus.values.isNotEmpty)
+              Text(
+                d.species.genus(lang),
+                textAlign: TextAlign.center,
+                style: textTheme.titleSmall,
+              ),
             const SizedBox(height: Space.s),
             if (d.profile.types.isNotEmpty)
               Semantics(

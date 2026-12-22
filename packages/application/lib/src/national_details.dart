@@ -139,6 +139,17 @@ class NationalCatalogDetails implements CatalogDetails {
   Map<GameVersionId, int>? _versionIndex;
 
   @override
+  List<DexEntry> dexEntries(SpeciesId species) => inner.dexEntries(species);
+
+  @override
+  List<GameDescription> moveDescriptions(MoveId move) =>
+      inner.moveDescriptions(move);
+
+  @override
+  List<GameDescription> abilityDescriptions(AbilityId ability) =>
+      inner.abilityDescriptions(ability);
+
+  @override
   List<EntityHit> searchEntities(String query, {int limit = 30}) =>
       inner.searchEntities(query, limit: limit);
 
