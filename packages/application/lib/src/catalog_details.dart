@@ -31,6 +31,7 @@ class CoverageRow {
     required this.formsGaps,
     required this.learnsetEntries,
     this.encounterEntries = 0,
+    this.dexTexts = 0,
   });
 
   final VersionGroupId versionGroup;
@@ -41,6 +42,9 @@ class CoverageRow {
 
   /// 0 = no location data is available for this version group.
   final int encounterEntries;
+
+  /// Species with their own Pokédex entry in this version group.
+  final int dexTexts;
 }
 
 enum EntityKind { move, ability, item }
@@ -106,6 +110,15 @@ abstract interface class CatalogDetails {
 
   /// Who learns a move, for every version group at once.
   Map<VersionGroupId, List<MoveLearner>> learnersByGroup(MoveId move);
+
+  /// Pokédex entries of a species, chronologically.
+  List<DexEntry> dexEntries(SpeciesId species);
+
+  /// In-game descriptions of a move, chronologically.
+  List<GameDescription> moveDescriptions(MoveId move);
+
+  /// In-game descriptions of an ability, chronologically.
+  List<GameDescription> abilityDescriptions(AbilityId ability);
 
   /// Full-text search over moves, abilities and items.
   List<EntityHit> searchEntities(String query, {int limit = 30});

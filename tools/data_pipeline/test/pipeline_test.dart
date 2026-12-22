@@ -29,6 +29,57 @@ void main() {
     });
   });
 
+  group('In-game texts', () {
+    test('line breaks, page breaks and soft hyphens are layout', () {
+      expect(
+        cleanGameText(
+          'It raises its\ntail to check\fits sur\u00ad\nroundings.',
+          'en',
+        ),
+        'It raises its tail to check its surroundings.',
+      );
+      expect(cleanGameText(r'dans le sol\navec', 'fr'), 'dans le sol avec');
+      expect(cleanGameText('一二\n三四', 'zh-Hans'), '一二三四');
+      expect(cleanGameText('ア\u3000イ\nウ', 'ja'), 'ア\u3000イ\u3000ウ');
+    });
+
+    test('hyphens at a line break: the vocabulary decides', () {
+      const words = {'sonnenlicht', 'peut-être'};
+      String de(String s) => cleanGameText(s, 'de', words: words);
+      expect(de('im Sonnen-\nlicht'), 'im Sonnenlicht');
+      expect(de('ver- strömt'), 'verströmt', reason: 'unknown word');
+      expect(de('ein Käfer-\nPokémon'), 'ein Käfer-Pokémon');
+      expect(de('Vorder- und Hinterbeine'), 'Vorder- und Hinterbeine');
+      expect(de('5- bis 10-mal'), '5- bis 10-mal');
+      expect(cleanGameText('peut-\nêtre', 'fr', words: words), 'peut-être');
+      expect(cleanGameText('slow-\nmoving', 'en'), 'slow-moving');
+    });
+
+    test('lost spaces are restored, names stay', () {
+      expect(
+        cleanGameText('auf seinemRücken.Er wächst', 'de'),
+        'auf seinem Rücken. Er wächst',
+      );
+      expect(cleanGameText('PokéNav und POKéMON', 'de'), 'PokéNav und POKéMON');
+    });
+
+    test('Japanese reading aids are dropped', () {
+      // Base length 3, reading length 7, base, reading, base again.
+      expect(cleanGameText('は！\u0003\u0007生命力せいめいりょく生命力の', 'ja'), 'は生命力の');
+    });
+
+    test('a text shared by many entities is a placeholder', () {
+      expect(
+        placeholderTexts([
+          for (var i = 0; i < 12; i++) (i, 'Dummy'),
+          for (var i = 0; i < 7; i++) (i, 'May cause flinching.'),
+          for (var i = 0; i < 30; i++) (1, 'One move in many games'),
+        ]),
+        {'Dummy'},
+      );
+    });
+  });
+
   group('Source manifest', () {
     final manifest = File('../../data/source_manifests/pokeapi.json');
 

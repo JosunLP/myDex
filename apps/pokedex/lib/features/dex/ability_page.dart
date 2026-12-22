@@ -9,6 +9,7 @@ import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../widgets/dex_decor.dart';
 import '../../widgets/game_context_selector.dart';
+import 'dex_entry_section.dart';
 
 /// An ability and the Pokémon that have it in the selected game.
 class AbilityPage extends ConsumerWidget {
@@ -45,6 +46,14 @@ class AbilityPage extends ConsumerWidget {
         .where((e) => e.$2 != null)
         .toList();
 
+    final description = ctx.ruleset.hasAbilities
+        ? gameDescription(
+            ref,
+            ref.watch(catalogDetailsProvider).abilityDescriptions(abilityId),
+            lang,
+          )
+        : null;
+
     return Scaffold(
       appBar: AppBar(
         actions: const [
@@ -59,6 +68,10 @@ class AbilityPage extends ConsumerWidget {
             header: true,
             child: Text(ability.name(lang), style: textTheme.headlineMedium),
           ),
+          if (description != null) ...[
+            const SizedBox(height: Space.m),
+            description,
+          ],
           const SizedBox(height: Space.xl),
           Semantics(
             header: true,

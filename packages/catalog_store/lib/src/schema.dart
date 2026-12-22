@@ -2,7 +2,7 @@
 /// the app. Changes bump [catalogSchemaVersion].
 library;
 
-const catalogSchemaVersion = 6;
+const catalogSchemaVersion = 7;
 
 /// Learn method codes in the `learnset` table.
 abstract final class LearnMethodCode {
@@ -24,17 +24,29 @@ const catalogSchemaSql = [
     rid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, generation INTEGER NOT NULL,
     ruleset TEXT NOT NULL REFERENCES ruleset(id), sort INTEGER NOT NULL,
     has_data INTEGER NOT NULL)''',
+  // base: for expansions the version of the base game.
   '''CREATE TABLE version(
     rid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
-    version_group INTEGER NOT NULL REFERENCES version_group(rid))''',
+    version_group INTEGER NOT NULL REFERENCES version_group(rid),
+    base INTEGER)''',
+  // gender_rate: chance of being female in eighths, -1 = genderless.
   '''CREATE TABLE species(
     rid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, national INTEGER NOT NULL,
     generation INTEGER NOT NULL, hatchable INTEGER NOT NULL,
-    mythical INTEGER NOT NULL)''',
+    mythical INTEGER NOT NULL, legendary INTEGER NOT NULL,
+    gender_rate INTEGER, capture_rate INTEGER, base_friendship INTEGER,
+    hatch_cycles INTEGER)''',
+  '''CREATE TABLE egg_group(rid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE)''',
+  '''CREATE TABLE species_egg_group(species INTEGER NOT NULL,
+    egg_group INTEGER NOT NULL, PRIMARY KEY(species, egg_group)) WITHOUT ROWID''',
+  // height in decimetres, weight in hectograms; ev_*: effort yield.
   '''CREATE TABLE form(
     rid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
     species INTEGER NOT NULL REFERENCES species(rid), is_default INTEGER NOT NULL,
-    own_name INTEGER NOT NULL, battle_only INTEGER NOT NULL, sort INTEGER NOT NULL)''',
+    own_name INTEGER NOT NULL, battle_only INTEGER NOT NULL, sort INTEGER NOT NULL,
+    height INTEGER, weight INTEGER,
+    ev_hp INTEGER NOT NULL, ev_atk INTEGER NOT NULL, ev_def INTEGER NOT NULL,
+    ev_spa INTEGER NOT NULL, ev_spd INTEGER NOT NULL, ev_spe INTEGER NOT NULL)''',
   '''CREATE TABLE ability(rid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
     generation INTEGER NOT NULL)''',
   // pocket: bag pocket in the source; generations: bit mask (bit n = Gen n).
@@ -84,7 +96,8 @@ const catalogSchemaSql = [
     version_groups TEXT NOT NULL)''',
   '''CREATE TABLE coverage(version_group INTEGER PRIMARY KEY, forms_confirmed INTEGER NOT NULL,
     forms_unavailable INTEGER NOT NULL, forms_gaps INTEGER NOT NULL,
-    learnset_entries INTEGER NOT NULL, encounter_entries INTEGER NOT NULL)''',
+    learnset_entries INTEGER NOT NULL, encounter_entries INTEGER NOT NULL,
+    dex_texts INTEGER NOT NULL)''',
   // Regional Pokédexes (ADR 0017). `pokedex_version_group` lists the Pokédexes
   // of a version group in display order; expansions list their own first,
   // then those of the base game.
@@ -95,6 +108,15 @@ const catalogSchemaSql = [
     PRIMARY KEY(version_group, pokedex)) WITHOUT ROWID''',
   '''CREATE TABLE pokedex_entry(pokedex INTEGER NOT NULL, species INTEGER NOT NULL,
     number INTEGER NOT NULL, PRIMARY KEY(pokedex, species)) WITHOUT ROWID''',
+  // In-game texts (ADR 0021): Pokédex entries per version, descriptions of
+  // moves and abilities per version group. Equal wordings share one row.
+  '''CREATE TABLE game_text(rid INTEGER PRIMARY KEY, text TEXT NOT NULL)''',
+  '''CREATE TABLE dex_entry(species INTEGER NOT NULL, version INTEGER NOT NULL,
+    lang TEXT NOT NULL, text INTEGER NOT NULL,
+    PRIMARY KEY(species, version, lang)) WITHOUT ROWID''',
+  '''CREATE TABLE description(kind TEXT NOT NULL, ref INTEGER NOT NULL,
+    version_group INTEGER NOT NULL, lang TEXT NOT NULL, text INTEGER NOT NULL,
+    PRIMARY KEY(kind, ref, version_group, lang)) WITHOUT ROWID''',
   // Full-text index over normalized names (all languages).
   '''CREATE VIRTUAL TABLE search USING fts5(
     text, kind UNINDEXED, ref UNINDEXED,

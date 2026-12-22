@@ -5,17 +5,19 @@ import 'package:crypto/crypto.dart';
 
 /// Pinned source snapshot (reproducible, no live API).
 const pokeApiRepository = 'https://github.com/PokeAPI/pokeapi';
-const pokeApiCommit = '2bf639e5572812a67d2b94903fdcb9d095f5aeb2';
+const pokeApiCommit = 'acf7a9d3a061c6865648e8dc6ce970ae664962fc';
 
 /// Commit time of the source snapshot (Unix seconds). Together with the schema
 /// version it determines the sequence of the catalog packs; update it when the
 /// snapshot changes (`git log -1 --format=%ct <commit>`).
-const pokeApiCommitTime = 1792500364;
+const pokeApiCommitTime = 1797843987;
 
 /// Required CSV tables from `data/v2/csv`.
 const requiredTables = [
   'abilities',
+  'ability_flavor_text',
   'ability_names',
+  'egg_group_prose',
   'egg_groups',
   'encounter_condition_value_map',
   'encounter_condition_value_prose',
@@ -37,6 +39,7 @@ const requiredTables = [
   'locations',
   'machines',
   'move_changelog',
+  'move_flavor_text',
   'move_names',
   'moves',
   'nature_names',
@@ -55,6 +58,7 @@ const requiredTables = [
   'pokemon_move_methods',
   'pokemon_moves',
   'pokemon_species',
+  'pokemon_species_flavor_text',
   'pokemon_species_names',
   'pokemon_stats',
   'pokemon_stats_past',

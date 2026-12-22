@@ -315,7 +315,7 @@
       }
     }
   },
-  "coverageExplanation": "Per game: forms confirmed in the game, confirmed absent, and not yet researched (data gaps), plus move and encounter entries. Pokédex texts are not included yet.",
+  "coverageExplanation": "Per game: forms confirmed in the game, confirmed absent, and not yet researched (data gaps), plus move and encounter entries.",
   "coverageRow": "{confirmed} confirmed · {unavailable} absent · {gaps} gaps",
   "@coverageRow": {
     "placeholders": {
@@ -348,7 +348,7 @@
     }
   },
   "installFallback": "The new catalog could not be installed; the previous version is used.",
-  "learnOtherMethod": "{key, select, train{Trainable} form_change{Form change} light_ball_egg{Egg (Light Ball)} zygarde_cube{Zygarde Cube} xd_purification{Purification (XD)} colosseum_purification{Purification (Colosseum)} xd_shadow{Shadow move (XD)} stadium_surfing_pikachu{Stadium (Surfing Pikachu)} other{Other}}",
+  "learnOtherMethod": "{key, select, train{Trainable} form_change{Form change} light_ball_egg{Egg (Light Ball)} reminder{Move reminder} zygarde_cube{Zygarde Cube} xd_purification{Purification (XD)} colosseum_purification{Purification (Colosseum)} xd_shadow{Shadow move (XD)} stadium_surfing_pikachu{Stadium (Surfing Pikachu)} other{Other}}",
   "@learnOtherMethod": {
     "placeholders": {
       "key": {
@@ -706,14 +706,14 @@
   "importDone": "Backup imported.",
   "collectionLabel": "Collection",
   "working": "Working…",
-  "speechIntro": "{name}, number {number}.",
+  "speechIntro": "{name}, {genus}.",
   "@speechIntro": {
     "placeholders": {
       "name": {
         "type": "String"
       },
-      "number": {
-        "type": "int"
+      "genus": {
+        "type": "String"
       }
     }
   },
@@ -784,7 +784,7 @@
   "helpTeamsTitle": "Teams",
   "helpTeamsBody": "Teams belong to a game. The check shows valid, partially checked, insufficient data or invalid. It covers the data in the catalog; events, transfers and special restrictions are not checked, so \"valid\" is not a guarantee. The type analysis shows shared weaknesses, coverage gaps and moves the team can learn.",
   "helpSpeechTitle": "Read aloud",
-  "helpSpeechBody": "The speaker button reads a summary of the Pokémon in the app language using the speech output of your device. Nothing is downloaded or sent. On Android without Google services, install a speech engine such as RHVoice or eSpeak NG; on Linux, Speech Dispatcher or eSpeak NG. In-game Pokédex texts are not included for rights reasons.",
+  "helpSpeechBody": "The speaker button reads name, category and Pokédex entry of the Pokémon, followed by a summary, in the app language using the speech output of your device. Nothing is downloaded or sent. On Android without Google services, install a speech engine such as RHVoice or eSpeak NG; on Linux, Speech Dispatcher or eSpeak NG.",
   "helpBackupTitle": "Backup",
   "helpBackupBody": "Export your collection, teams, filter presets and settings as one file, optionally encrypted with a password. Before importing you see what changes, and you choose to merge or replace. Keep the password safe – it cannot be recovered.",
   "helpPrivacyTitle": "Privacy and offline use",
@@ -1279,5 +1279,93 @@
   "syncStateProblem": "Needs attention",
   "statusSyncAuto": "Sync: automatic",
   "statusSyncManual": "Sync: manual",
-  "syncAutoSaveFailed": "The setting could not be saved."
+  "syncAutoSaveFailed": "The setting could not be saved.",
+  "sectionDexEntry": "Pokédex entry",
+  "sectionProfile": "Profile",
+  "sectionDescription": "Description",
+  "textFrom": "From {game}",
+  "@textFrom": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "dexEntryFallback": "{game} has no entry of its own for this Pokémon – this is the newest one.",
+  "@dexEntryFallback": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "dexEntryForms": "The entry is about the species; it may describe another form.",
+  "dexEntryMore": "Entries from all games ({count})",
+  "@dexEntryMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileHeight": "Height",
+  "profileWeight": "Weight",
+  "profileMetres": "{value} m",
+  "@profileMetres": {
+    "placeholders": {
+      "value": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileKilograms": "{value} kg",
+  "@profileKilograms": {
+    "placeholders": {
+      "value": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileGender": "Gender",
+  "profileGenderless": "Genderless",
+  "profileGenderRatio": "{male} % male, {female} % female",
+  "@profileGenderRatio": {
+    "placeholders": {
+      "male": {
+        "type": "double",
+        "format": "decimalPattern"
+      },
+      "female": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "profileEggGroups": "Egg groups",
+  "profileHatchCycles": "Egg cycles",
+  "profileCaptureRate": "Catch rate",
+  "profileFriendship": "Base friendship",
+  "profileEvYield": "EV yield",
+  "profileRarity": "Rarity",
+  "profileLegendary": "Legendary",
+  "profileMythical": "Mythical",
+  "profileCurrentHint": "Catch rate, friendship, egg cycles and EV yield are the current values; older games can differ.",
+  "speechNumber": "Number {number}.",
+  "@speechNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "coverageDexTexts": "{count} Pokédex entries",
+  "@coverageDexTexts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

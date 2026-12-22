@@ -27,3 +27,4 @@ a storage format) – comes with a new or updated ADR in the same pull request.
 | [0018](https://github.com/JosunLP/myDex/blob/main/docs/decisions/0018-stream-overlay.md) | Stream overlay for OBS |
 | [0019](https://github.com/JosunLP/myDex/blob/main/docs/decisions/0019-auto-sync.md) | Optional automatic sync while the app is active |
 | [0020](https://github.com/JosunLP/myDex/blob/main/docs/decisions/0020-desktop-packages.md) | Native desktop packages |
+| [0021](https://github.com/JosunLP/myDex/blob/main/docs/decisions/0021-in-game-texts.md) | Texts from the games: Pokédex entries and descriptions |

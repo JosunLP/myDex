@@ -7,6 +7,7 @@ import 'package:mydex_domain/mydex_domain.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'csv.dart';
+import 'game_text.dart';
 import 'source.dart';
 
 /// Source language ID → language code in the catalog.
@@ -177,6 +178,8 @@ class CatalogBuilder {
   final _locations = <int, (String, int)>{}; // ID → (identifier, region)
   final _encounterForms = <int, Set<int>>{}; // VG → forms with encounters
   final _encounterEntries = <int, int>{}; // VG → count
+  final _dexTexts = <int, int>{}; // VG → species with a Pokédex entry
+  final _texts = <String, int>{}; // in-game text → row
   final _regions = <int, String>{};
   final _speciesMythical = <int>{};
   final _formBattleOnly = <int>{};
@@ -207,6 +210,19 @@ class CatalogBuilder {
       _machines();
       _evolutions();
       _pokedexes();
+      _dexEntries();
+      _descriptions(
+        'move',
+        'move_flavor_text',
+        'move_id',
+        only: _moveGen.keys.toSet(),
+      );
+      _descriptions(
+        'ability',
+        'ability_flavor_text',
+        'ability_id',
+        only: _abilityGen.keys.toSet(),
+      );
       _coverage();
       _searchIndex();
       _db.execute('COMMIT');
@@ -336,11 +352,13 @@ class CatalogBuilder {
         );
         return g != 0 ? g : a.integer('id').compareTo(b.integer('id'));
       });
+    final groupRid = {for (final g in _groups.values) g.id: g.rid};
     for (final v in versions) {
       _insert('version', [
         v.integer('id'),
         v['identifier'],
         v.integer('version_group_id'),
+        _baseVersion(v, versions, groupRid),
       ]);
     }
     _names('version', 'version_names', 'version_id');
@@ -364,6 +382,33 @@ class CatalogBuilder {
         }
       }
     }
+  }
+
+  /// The base game's edition of an expansion: `sword` for
+  /// `the-isle-of-armor-sword`, or the only one (Legends: Z-A).
+  int? _baseVersion(
+    Map<String, String> version,
+    List<Map<String, String>> versions,
+    Map<String, int> groupRid,
+  ) {
+    final group = _groups[version.integer('version_group_id')]!;
+    final base = _expansionBase[group.id];
+    if (base == null) return null;
+    final editions = [
+      for (final v in versions)
+        if (v.integer('version_group_id') == groupRid[base]) v,
+    ];
+    final match = editions.length == 1
+        ? editions.single
+        : editions
+              .where(
+                (v) => version['identifier']!.endsWith('-${v['identifier']}'),
+              )
+              .firstOrNull;
+    if (match == null) {
+      report.problems.add('Version ${version['identifier']}: no base version');
+    }
+    return match?.integer('id');
   }
 
   void _species() {
@@ -400,17 +445,46 @@ class CatalogBuilder {
         hatchable ? 1 : 0,
         // Mythical Pokémon are usually only available via events.
         r.flag('is_mythical') ? 1 : 0,
+        r.flag('is_legendary') ? 1 : 0,
+        r.optInt('gender_rate'),
+        r.optInt('capture_rate'),
+        r.optInt('base_happiness'),
+        r.optInt('hatch_counter'),
       ]);
     }
+    final included = {
+      for (final r in t['pokemon_species'])
+        if (_speciesIncluded(r.integer('id'))) r.integer('id'),
+    };
     _names(
       'species',
       'pokemon_species_names',
       'pokemon_species_id',
-      only: {
-        for (final r in t['pokemon_species'])
-          if (_speciesIncluded(r.integer('id'))) r.integer('id'),
-      },
+      only: included,
     );
+    _names(
+      'genus',
+      'pokemon_species_names',
+      'pokemon_species_id',
+      nameColumn: 'genus',
+      only: included,
+    );
+    for (final id in eggGroups.keys.toList()..sort()) {
+      _insert('egg_group', [id, eggGroups[id]]);
+    }
+    _names('egg_group', 'egg_group_prose', 'egg_group_id');
+    final memberships =
+        [
+          for (final r in t['pokemon_egg_groups'])
+            if (included.contains(r.integer('species_id')))
+              (r.integer('species_id'), r.integer('egg_group_id')),
+        ]..sort((a, b) {
+          final s = a.$1.compareTo(b.$1);
+          return s != 0 ? s : a.$2.compareTo(b.$2);
+        });
+    for (final (species, group) in memberships) {
+      _insert('species_egg_group', [species, group]);
+    }
   }
 
   void _forms() {
@@ -430,6 +504,13 @@ class CatalogBuilder {
       if (pokemon != null && lang != null && name.isNotEmpty) {
         ownNames.putIfAbsent(pokemon, () => {})[lang] = name;
       }
+    }
+    final effort = <int, Map<int, int>>{};
+    for (final r in t['pokemon_stats']) {
+      effort.putIfAbsent(
+        r.integer('pokemon_id'),
+        () => {},
+      )[r.integer('stat_id')] = r.optInt('effort') ?? 0;
     }
     final pokemon = [...t['pokemon']]
       ..sort((a, b) {
@@ -463,12 +544,23 @@ class CatalogBuilder {
         names == null ? 0 : 1,
         (pf?.flag('is_battle_only') ?? false) ? 1 : 0,
         sort++,
+        _measure(r.optInt('height')),
+        // The games show no weight for Gigantamax forms; the source fills in
+        // a round number.
+        r['identifier']!.endsWith('-gmax')
+            ? null
+            : _measure(r.optInt('weight')),
+        for (var stat = 1; stat <= 6; stat++) effort[id]?[stat] ?? 0,
       ]);
       for (final e in (names ?? const <String, String>{}).entries) {
         _insert('name', ['form', id, e.key, e.value]);
       }
     }
   }
+
+  /// 0 means "no value" in the source.
+  static int? _measure(int? value) =>
+      value == null || value <= 0 ? null : value;
 
   void _abilities() {
     final ids = <int>{};
@@ -1139,6 +1231,11 @@ class CatalogBuilder {
     for (final r in t['moves']) r.integer('id'): r['identifier']!,
   };
 
+  /// Known mistakes in the source, by row ID of `pokemon_evolution`.
+  /// 705: Feebas in Brilliant Diamond/Shining Pearl holds "Meteorite" instead
+  /// of the Prism Scale; the general Prism Scale row already covers the game.
+  static const _wrongEvolutionRows = {705};
+
   void _evolutions() {
     final triggers = {
       for (final r in t['evolution_triggers'])
@@ -1156,19 +1253,41 @@ class CatalogBuilder {
           (int, int, int, String, int?),
           Set<int>
         >{}; // (from, to, toSpecies, condJson, region) → VGs
+    // Legends: Arceus replaces trades and held items by items to use. Such an
+    // extra way only applies there; ways that exist since then (e.g. Wyrdeer)
+    // stay valid in later games.
+    final arceus = _groups.values
+        .where((g) => g.id == 'legends-arceus')
+        .firstOrNull
+        ?.rid;
+    (int, int) formsOf(Map<String, String> r, int fromSpecies) => (
+      r.optInt('required_pokemon_form_id') != null
+          ? _pokemonFormToPokemon[r.integer('required_pokemon_form_id')]!
+          : _defaultForm[fromSpecies]!,
+      r.optInt('evolved_pokemon_form_id') != null
+          ? _pokemonFormToPokemon[r.integer('evolved_pokemon_form_id')]!
+          : _defaultForm[r.integer('evolved_species_id')]!,
+    );
+    final otherWays = <(int, int)>{};
+    final usableItem = <(int, int)>{};
     for (final r in t['pokemon_evolution']) {
+      final fromSpecies = evolvesFrom[r.integer('evolved_species_id')];
+      if (fromSpecies == null) continue;
+      if (r.optInt('version_group_id') != arceus) {
+        otherWays.add(formsOf(r, fromSpecies));
+      } else if (r.optInt('trigger_item_id') != null) {
+        usableItem.add(formsOf(r, fromSpecies));
+      }
+    }
+    for (final r in t['pokemon_evolution']) {
+      if (_wrongEvolutionRows.contains(r.integer('id'))) continue;
       final toSpecies = r.integer('evolved_species_id');
       final fromSpecies = evolvesFrom[toSpecies];
       if (fromSpecies == null) continue;
       if (!_speciesIncluded(toSpecies) || !_speciesIncluded(fromSpecies)) {
         continue;
       }
-      final from = r.optInt('required_pokemon_form_id') != null
-          ? _pokemonFormToPokemon[r.integer('required_pokemon_form_id')]!
-          : _defaultForm[fromSpecies]!;
-      final to = r.optInt('evolved_pokemon_form_id') != null
-          ? _pokemonFormToPokemon[r.integer('evolved_pokemon_form_id')]!
-          : _defaultForm[toSpecies]!;
+      final (from, to) = formsOf(r, fromSpecies);
       final introduced = r.optInt('version_group_id');
       final minOrder = introduced == null ? 0 : _groups[introduced]!.order;
       final minGen = [
@@ -1181,8 +1300,16 @@ class CatalogBuilder {
         for (final g in groups)
           if (g.order >= minOrder &&
               g.generation >= minGen &&
+              !(introduced == arceus &&
+                  otherWays.contains((from, to)) &&
+                  g.rid != arceus) &&
+              // Without held items only the way with a usable item is left.
+              !(g.rid == arceus &&
+                  r.optInt('held_item_id') != null &&
+                  usableItem.contains((from, to))) &&
               (location == null ||
-                  g.regions.contains(_locations[location]!.$2)) &&
+                  g.regions.contains(_locations[location]!.$2) &&
+                      _locationInGame(g, introduced)) &&
               (region == null || g.regions.contains(region)))
             g.rid,
       };
@@ -1228,6 +1355,113 @@ class CatalogBuilder {
     for (final r in rows) {
       _insert('evolution', [r.$1, r.$2, r.$3, r.$4]);
     }
+  }
+
+  /// Legends: Z-A takes place in Lumiose City only: places elsewhere in Kalos
+  /// are not in the game, although it shares the region with X/Y.
+  bool _locationInGame(_Group g, int? introduced) =>
+      g.ruleset.id != 'lza' || _groups[introduced]?.ruleset.id == 'lza';
+
+  /// Vocabulary per language from all in-game texts.
+  late final Map<String, Set<String>> _words = () {
+    final words = <String, Set<String>>{};
+    for (final table in const [
+      'pokemon_species_flavor_text',
+      'move_flavor_text',
+      'ability_flavor_text',
+    ]) {
+      for (final r in t[table]) {
+        final lang = languageCodes[r.integer('language_id')];
+        if (lang == null || lang.startsWith('ja') || lang.startsWith('zh')) {
+          continue;
+        }
+        words.putIfAbsent(lang, () => {}).addAll(wordsOf(r['flavor_text']!));
+      }
+    }
+    return words;
+  }();
+
+  String _clean(String text, String lang) =>
+      cleanGameText(text, lang, words: _words[lang] ?? const {});
+
+  int _text(String text) => _texts.putIfAbsent(text, () {
+    final rid = _texts.length + 1;
+    _insert('game_text', [rid, text]);
+    return rid;
+  });
+
+  /// Pokédex entries per version (ADR 0021).
+  void _dexEntries() {
+    final versionGroup = {
+      for (final r in t['versions'])
+        r.integer('id'): r.integer('version_group_id'),
+    };
+    final rows = <(int, int, String, String)>[];
+    final species = <int, Set<int>>{};
+    final languages = <int, Set<String>>{};
+    for (final r in t['pokemon_species_flavor_text']) {
+      final id = r.integer('species_id');
+      final lang = languageCodes[r.integer('language_id')];
+      if (lang == null || !_speciesIncluded(id)) continue;
+      final text = _clean(r['flavor_text']!, lang);
+      if (text.isEmpty) continue;
+      final version = r.integer('version_id');
+      rows.add((id, version, lang, text));
+      species.putIfAbsent(versionGroup[version]!, () => {}).add(id);
+      languages.putIfAbsent(id, () => {}).add(lang);
+    }
+    rows.sort((a, b) {
+      final s = a.$1.compareTo(b.$1);
+      if (s != 0) return s;
+      final v = a.$2.compareTo(b.$2);
+      return v != 0 ? v : a.$3.compareTo(b.$3);
+    });
+    for (final (id, version, lang, text) in rows) {
+      _insert('dex_entry', [id, version, lang, _text(text)]);
+    }
+    for (final e in species.entries) {
+      _dexTexts[e.key] = e.value.length;
+    }
+    for (final id in _speciesIdent.keys.where(_speciesIncluded)) {
+      for (final lang in const ['de', 'en', 'fr', 'es', 'it']) {
+        if (!(languages[id]?.contains(lang) ?? false)) {
+          report.warn('${_speciesIdent[id]}: no Pokédex entry in $lang');
+        }
+      }
+    }
+    report.counts['Pokédex entries'] = rows.length;
+  }
+
+  /// In-game descriptions of moves and abilities per version group.
+  void _descriptions(
+    String kind,
+    String table,
+    String idColumn, {
+    required Set<int> only,
+  }) {
+    final rows = <(int, int, String, String)>[];
+    for (final r in t[table]) {
+      final ref = r.integer(idColumn);
+      final lang = languageCodes[r.integer('language_id')];
+      if (lang == null || !only.contains(ref)) continue;
+      final text = _clean(r['flavor_text']!, lang);
+      if (text.isEmpty) continue;
+      rows.add((ref, r.integer('version_group_id'), lang, text));
+    }
+    final placeholders = placeholderTexts([for (final r in rows) (r.$1, r.$4)]);
+    rows
+      ..removeWhere((r) => placeholders.contains(r.$4))
+      ..sort((a, b) {
+        final s = a.$1.compareTo(b.$1);
+        if (s != 0) return s;
+        final g = a.$2.compareTo(b.$2);
+        return g != 0 ? g : a.$3.compareTo(b.$3);
+      });
+    for (final (ref, group, lang, text) in rows) {
+      _insert('description', [kind, ref, group, lang, _text(text)]);
+    }
+    report.counts['Descriptions ($kind)'] = rows.length;
+    report.counts['Placeholder texts ($kind)'] = placeholders.length;
   }
 
   /// Regional Pokédexes that only differ from their region by edition
@@ -1579,6 +1813,7 @@ class CatalogBuilder {
         gaps,
         entries,
         _encounterEntries[g.rid] ?? 0,
+        _dexTexts[g.rid] ?? 0,
       ]);
       report.counts['Forms confirmed in ${g.id}'] = confirmed;
     }

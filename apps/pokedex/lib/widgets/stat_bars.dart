@@ -212,3 +212,14 @@ class _Bar extends StatelessWidget {
     ),
   );
 }
+
+/// Name of a stat; Gen 1–2 values share Special.
+String statLabel(AppLocalizations l10n, Stat s, {bool unified = false}) =>
+    switch (s) {
+      Stat.hp => l10n.statHp,
+      Stat.attack => l10n.statAttack,
+      Stat.defense => l10n.statDefense,
+      Stat.specialAttack => unified ? l10n.statSpecial : l10n.statSpAtk,
+      Stat.specialDefense => l10n.statSpDef,
+      Stat.speed => l10n.statSpeed,
+    };

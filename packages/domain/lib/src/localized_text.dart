@@ -38,6 +38,10 @@ class LocalizedText {
     return ResolvedText(first.value, first.key, isFallback: true);
   }
 
+  /// Whether there is a translation in [language] (no fallback needed).
+  bool has(String language) =>
+      values.isNotEmpty && !resolve(language).isFallback;
+
   String call(String language) => resolve(language).text;
 
   Iterable<String> get allValues => values.values;

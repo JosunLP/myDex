@@ -36,6 +36,9 @@ List<String> validateCatalog(CatalogSnapshot c) {
       if (dex.name.values.isEmpty) p.add('Pokédex ${dex.id.value}: no name');
     }
   }
+  for (final s in c.species.values) {
+    if (s.genus.values.isEmpty) p.add('Species ${s.id.value}: no category');
+  }
   for (final f in c.forms.values) {
     if (!c.species.containsKey(f.speciesId)) {
       p.add('Form ${f.id.value}: unknown species ${f.speciesId.value}');

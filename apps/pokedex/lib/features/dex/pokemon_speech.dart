@@ -7,20 +7,28 @@ import '../../app/speech.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../widgets/evolution_text.dart';
 
-/// Read-aloud text from catalog facts of the selected game. Game texts
-/// (Pokédex entries) are not included for rights reasons.
+/// Read-aloud text like the Pokédex in the games: name, category and Pokédex
+/// entry first, then the catalog facts of the selected game.
 /// Names follow the app language so that sentence and pronunciation match.
 String pokemonSpeechText(
   PokemonDetail d,
   AppLocalizations l10n,
   CatalogSnapshot catalog,
+  List<DexEntry> entries,
   String lang,
 ) {
   String nameOf(PokemonForm f) => catalog.displayName(f).resolve(lang).text;
   final name = nameOf(d.form);
   final profile = d.profile;
   final gameName = d.context.version.name(lang);
-  final parts = <String>[l10n.speechIntro(name, d.species.nationalNumber)];
+  final genus = d.species.genus;
+  final entry = dexEntryFor(entries, d.context.version, lang)?.text;
+  final parts = <String>[
+    // A text in another language would be mispronounced by the voice.
+    genus.has(lang) ? l10n.speechIntro(name, genus(lang)) : '$name.',
+    if (entry != null && entry.has(lang)) entry(lang),
+    l10n.speechNumber(d.species.nationalNumber),
+  ];
   switch (profile.availability) {
     case DataAvailability.confirmedAvailable:
       break;
