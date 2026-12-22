@@ -9,8 +9,8 @@ asked for the entries on 2026-12-22, read aloud directly after name and category
 
 ## Decision
 - **Rights:** the texts belong to Nintendo / Game Freak / The Pokémon Company. They are used on
-  the owner's request under the same terms as the images (ADR 0013): inside the private app, not
-  covered by the MIT License, not quoted in the handbook. The rights inventory lists them
+  the project owner's request, who also decided to keep them in the public repository and its
+  releases. They are not covered by the MIT License and not quoted in the handbook. The rights inventory lists them
   separately.
 - **Scope (catalog schema 7):** Pokédex entries per species and game, descriptions of moves and
   abilities per version group, category (“Mouse Pokémon”), and profile data (height, weight,
