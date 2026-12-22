@@ -13,9 +13,9 @@ Unattended installation (e.g. for scripts) – run it in an **administrator** te
 installs for all users of the machine:
 
 ```powershell
-msiexec /i mydex-1.3.0-windows-x64.msi /qn
+msiexec /i mydex-1.4.0-windows-x64.msi /qn
 # unsigned release:
-msiexec /i mydex-1.3.0-windows-x64-unsigned.msi /qn
+msiexec /i mydex-1.4.0-windows-x64-unsigned.msi /qn
 ```
 
 ## Install with WinGet
@@ -28,8 +28,8 @@ repository, so install from the local manifest:
 # Once, in an administrator terminal: allow local manifests
 winget settings --enable LocalManifestFiles
 
-Expand-Archive mydex-1.3.0-winget-manifest.zip -DestinationPath mydex-winget
-winget install --manifest .\mydex-winget\1.3.0
+Expand-Archive mydex-1.4.0-winget-manifest.zip -DestinationPath mydex-winget
+winget install --manifest .\mydex-winget\1.4.0
 ```
 
 The package ID `JosunLP.myDex` and the MSI upgrade code stay the same across releases, so

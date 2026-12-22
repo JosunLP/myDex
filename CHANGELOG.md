@@ -6,6 +6,43 @@ version; the release workflow takes that section as release notes.
 
 ## [Unreleased]
 
+## [1.4.0] – 2026-12-22
+
+The Pokémon page now has the text a Pokédex is known for: the entry of your game, or the newest
+one that exists. Read-aloud speaks it right after name and category, like the Pokédex in the
+games. A profile, descriptions of moves and abilities and a newer data snapshot close many gaps.
+
+Upgrade notes:
+- The catalog format changed (schema 7). The new catalog comes with the app; your collection,
+  teams and settings are untouched. If you run your own sync server with catalog updates, publish
+  a new update for 1.4 – older apps reject it and keep their catalog.
+- The app is about 7 MB larger because of the texts.
+
+### Added
+- **Pokédex entry** on the Pokémon page, for all 1025 species in all five app languages. In a game
+  its own text, otherwise the newest existing one with a note; the source game is always named,
+  and the entries of all games can be opened (ADR 0021).
+- **Category** under the name (e.g. “Mouse Pokémon”) and a **profile**: height, weight, gender
+  ratio, egg groups; in the International Pokédex also catch rate, base friendship, egg cycles and
+  EV yield.
+- **Descriptions** of moves and abilities on their pages, matching the selected game.
+- The data status counts the Pokédex entries of each game.
+
+### Changed
+- **Read-aloud** starts with name, category and Pokédex entry, followed by number, availability,
+  types, abilities and evolutions.
+- **Newer data snapshot:** learnsets for Legends: Z-A and Mega Dimension, more of them for Legends:
+  Arceus, more encounters in Omega Ruby/Alpha Sapphire, more confirmed Pokémon in Champions. Forms
+  with unclear availability: Legends: Z-A 157 → 25, Mega Dimension 155 → 25, Brilliant
+  Diamond/Shining Pearl 76 → 59, Legends: Arceus 70 → 57, Scarlet/Violet 13 → 10. In Champions
+  open cases rise from 69 to 78 because the source now knows more forms.
+- German names and categories exist for all species, including the newest generation.
+
+### Fixed
+- Evolutions in Legends: Arceus and Legends: Z-A no longer show ways that only work in other
+  games, and Feebas no longer evolves with a Meteorite (an error in the source).
+- Installed apps replace the image pack when only its list of forms changed.
+
 ## [1.3.0] – 2026-12-08
 
 myDex can now keep your devices in sync by itself, and it installs like any other desktop app:

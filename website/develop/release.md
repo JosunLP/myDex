@@ -18,9 +18,9 @@ pull requests that touch packaging. Every package is installed on a fresh runner
 The scripts live in `tools/packaging/` and run locally as well, e.g.:
 
 ```sh
-(cd apps/pokedex && flutter build linux --release --build-name 1.3.0 --build-number 103000)
-tools/packaging/linux/build_deb.sh apps/pokedex/build/linux/x64/release/bundle 1.3.0 x64 dist
-sudo tools/packaging/linux/test_apt_upgrade.sh apps/pokedex/build/linux/x64/release/bundle 1.3.0
+(cd apps/pokedex && flutter build linux --release --build-name 1.4.0 --build-number 104000)
+tools/packaging/linux/build_deb.sh apps/pokedex/build/linux/x64/release/bundle 1.4.0 x64 dist
+sudo tools/packaging/linux/test_apt_upgrade.sh apps/pokedex/build/linux/x64/release/bundle 1.4.0
 ```
 
 ### Stable identities
@@ -60,7 +60,7 @@ gpg --batch --passphrase '' --quick-gen-key 'myDex APT <apt@example.org>' ed2551
 gpg --armor --export-secret-keys apt@example.org   # → secret MYDEX_APT_SIGNING_KEY
 
 # each release: add the new .deb and re-sign the indices
-tools/packaging/linux/build_apt_repo.sh /srv/www/apt/mydex apt@example.org mydex_1.3.0_amd64.deb
+tools/packaging/linux/build_apt_repo.sh /srv/www/apt/mydex apt@example.org mydex_1.4.0_amd64.deb
 ```
 
 The script keeps older packages in `pool/`, regenerates `Packages` and `Release`, signs

@@ -15,8 +15,8 @@ Choose one of three ways:
 ## AppImage – portable, no installation
 
 ```sh
-chmod +x mydex-1.3.0-x86_64.AppImage
-./mydex-1.3.0-x86_64.AppImage
+chmod +x mydex-1.4.0-x86_64.AppImage
+./mydex-1.4.0-x86_64.AppImage
 ```
 
 AppImages need FUSE 2 (`sudo apt install libfuse2` on Ubuntu 22.04+, `libfuse2t64` on 24.04).
@@ -26,7 +26,7 @@ any network connection.
 ## `.deb` – one-time installation
 
 ```sh
-sudo apt install ./mydex_1.3.0_amd64.deb
+sudo apt install ./mydex_1.4.0_amd64.deb
 ```
 
 APT installs the required libraries. myDex then appears once in the application menu; the

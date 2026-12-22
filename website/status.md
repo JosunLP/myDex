@@ -20,6 +20,7 @@ person used it on the platform; “available as package” means a published rel
 | Sync, end-to-end encrypted | Yes | Desktop | 1.0.0 |
 | Signed catalog updates | Yes | – | 1.0.0 (needs a key in the build) |
 | Stream overlay | Yes | Desktop | 1.2.0 |
+| **Pokédex entries, profile, descriptions** | Yes | <Status kind="open" /> | 1.4.0 |
 | **Automatic sync** (#21) | Yes | <Status kind="open" /> | 1.3.0 |
 
 ## Platforms and packages

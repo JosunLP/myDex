@@ -7,7 +7,7 @@ services. Every release contains `mydex-sync-server-<version>-linux-x64.tar.gz`.
 
 ```sh
 sudo mkdir -p /opt/mydex-sync
-sudo tar -xzf mydex-sync-server-1.3.0-linux-x64.tar.gz -C /opt/mydex-sync --strip-components=1
+sudo tar -xzf mydex-sync-server-1.4.0-linux-x64.tar.gz -C /opt/mydex-sync --strip-components=1
 /opt/mydex-sync/bin/sync_server --help
 ```
 

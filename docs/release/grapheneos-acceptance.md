@@ -28,11 +28,12 @@ UI texts are quoted in English; the app follows the system language.
 | 4f | Set the game to Scarlet | Chips “Paldea”, “Kitakami”, “Blueberry”, “All in game”; Paldea selected, list starts with Sprigatito #001 |
 | 4g | Open Pikachu in Scarlet, then the chip “All in game” in the Dex | Header shows “#0025 Paldea #074 Kitakami #021”; the list switches to national numbers (#0001 …) |
 | 4h | Close and restart the app | Scarlet still shows “All in game”; X/Y and Colosseum show their own chips / none |
+| 4i | Open Pikachu in the International Pokédex, then set the game to Red and to Colosseum | Category and Pokédex entry with the source game; Red shows its own text, Colosseum the newest one with a note |
 | 5 | Mark Pikachu as caught, close the app, restart | The mark is kept |
 | 6 | Create a team, pick Pokémon and moves | Validation and type analysis appear |
 | 7 | Export a backup with a password (choose a location) and import it again | Preview, import succeeds, no storage permission requested |
 | 8 | Read-aloud without a TTS engine | Button disabled with a hint |
-| 9 | Read-aloud with RHVoice | Text is spoken, stop works |
+| 9 | Read-aloud with RHVoice | Name, category and Pokédex entry are spoken first, then the facts; stop works |
 | 10 | Set the language to French | UI and names in French |
 | 11 | “More” | No “Sync” and no “Stream overlay” entry |
 | 12 | Turn on TalkBack, use the Dex and a detail page | All controls labelled and reachable |
