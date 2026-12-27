@@ -20,7 +20,7 @@ source is [`data/license_inventory/`](https://github.com/JosunLP/myDex/tree/main
 | **Fonts** | Plus Jakarta Sans and JetBrains Mono, SIL Open Font License 1.1 ([licence](/fonts/PlusJakartaSans-OFL.txt), [licence](/fonts/JetBrainsMono-OFL.txt)). |
 | **myDex logo and icons** | Own work, drawn in code. |
 
-All graphics on this website – the lens, the casing and the comparison of Pokédex views – are
+All graphics on this website – the lens, the casing, the sketch of the app and the icons – are
 drawn for the handbook and contain no game artwork.
 
 ## Privacy

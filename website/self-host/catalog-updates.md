@@ -1,6 +1,8 @@
 # Catalog updates
 
-<Status kind="optional" /> Editions with sync can receive a newer **catalog** (the Pokémon data)
+<Status kind="optional" />
+
+Editions with sync can receive a newer **catalog** (the Pokémon data)
 from your sync server between app releases.
 
 Each update is signed with Ed25519; the app checks it against the public key built into the

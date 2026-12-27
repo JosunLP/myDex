@@ -126,6 +126,9 @@ Future<void> main(List<String> args) async {
         File('${root.path}/website/.vitepress/data/coverage.json'),
         revision: revision,
       );
+      writeHandbookTypeCharts(
+        File('${root.path}/website/.vitepress/data/type_charts.json'),
+      );
       stdout.writeln(
         'Pack ${manifest.revision}: ${manifest.size} bytes, sha256 ${manifest.sha256}',
       );

@@ -29,6 +29,9 @@ UI texts are quoted in English; the app follows the system language.
 | 4g | Open Pikachu in Scarlet, then the chip “All in game” in the Dex | Header shows “#0025 Paldea #074 Kitakami #021”; the list switches to national numbers (#0001 …) |
 | 4h | Close and restart the app | Scarlet still shows “All in game”; X/Y and Colosseum show their own chips / none |
 | 4i | Open Pikachu in the International Pokédex, then set the game to Red and to Colosseum | Category and Pokédex entry with the source game; Red shows its own text, Colosseum the newest one with a note |
+| 4j | Look at the bottom navigation in German, also with large system text | Every label on one line |
+| 4k | Open Charizard, tap through the four tabs, set the game to Red | Page in the type colour; moves and gallery load; stats of Red |
+| 4l | Long-press a Pokémon in the list, filter “Favourites only”; open the book icon → type calculator | Heart appears and stays in every game; matchups follow the game |
 | 5 | Mark Pikachu as caught, close the app, restart | The mark is kept |
 | 6 | Create a team, pick Pokémon and moves | Validation and type analysis appear |
 | 7 | Export a backup with a password (choose a location) and import it again | Preview, import succeeds, no storage permission requested |

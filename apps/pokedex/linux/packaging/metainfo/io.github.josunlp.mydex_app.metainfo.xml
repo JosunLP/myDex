@@ -18,6 +18,7 @@
       <li>Types, base stats, abilities, evolutions and moves per game</li>
       <li>Locations and ways to obtain each Pokémon</li>
       <li>Collection with shiny tracking and a cross-game checklist</li>
+      <li>Items, type calculator, natures and comparison of two Pokémon</li>
       <li>Teams with validation, stat calculation and type analysis</li>
       <li>No account, no ads, no tracking; optional self-hosted sync</li>
     </ul>
@@ -43,6 +44,15 @@
     <display_length compare="ge">360</display_length>
   </requires>
   <releases>
+    <release version="1.5.0" date="2026-12-27">
+      <description>
+        <p>
+          A new design in the colours of the Pokémon with tabs for info, moves, gallery and teams;
+          favourites and sorting; items, a type calculator, natures and a comparison to look up;
+          and no open question left about which Pokémon exist in which game.
+        </p>
+      </description>
+    </release>
     <release version="1.4.0" date="2026-12-22">
       <description>
         <p>

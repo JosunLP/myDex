@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:mydex_domain/mydex_domain.dart';
+import 'package:mydex_game_rules/mydex_game_rules.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// Numbers for the coverage page of the handbook: what the catalog knows per
@@ -68,4 +70,24 @@ void writeHandbookCoverage(File catalog, File out, {required String revision}) {
   } finally {
     db.close();
   }
+}
+
+/// Type charts of all eras for the interactive type calculator of the
+/// handbook: attacker → defender → factor, without the factor 1.
+void writeHandbookTypeCharts(File out) {
+  final json = {
+    for (final era in TypeChartEra.values)
+      era.key: {
+        for (final attacker in TypeChart.forEra(era).types)
+          attacker.key: {
+            for (final defender in TypeChart.forEra(era).types)
+              if (TypeChart.forEra(era).single(attacker, defender) != 1)
+                defender.key: TypeChart.forEra(era).single(attacker, defender),
+          },
+      },
+  };
+  out.parent.createSync(recursive: true);
+  out.writeAsStringSync(
+    '${const JsonEncoder.withIndent('  ').convert(json)}\n',
+  );
 }

@@ -1,6 +1,8 @@
 # Stream overlay
 
-<Status kind="optional" /> Computers only (Windows, macOS, Linux). Off until you switch it on.
+<Status kind="optional" />
+
+Computers only (Windows, macOS, Linux). Off until you switch it on.
 
 The overlay shows one of your teams as a browser source in OBS or another streaming app.
 
