@@ -56,9 +56,17 @@ class ItemPage extends ConsumerWidget {
         item.generations.isEmpty ||
         item.generations.contains(ctx.generation);
     final prices = details.itemPrices(itemId);
+    // Expansions run in their base game, which the source lists the prices of.
+    final base = switch (ctx.version.baseVersionId) {
+      final id? => catalog.versionById(id)?.versionGroupId,
+      null => null,
+    };
     final price = national
         ? prices.lastOrNull
-        : prices.where((p) => p.versionGroup == ctx.versionGroupId).firstOrNull;
+        : prices
+                  .where((p) => p.versionGroup == ctx.versionGroupId)
+                  .firstOrNull ??
+              prices.where((p) => p.versionGroup == base).firstOrNull;
     final description = gameDescription(
       ref,
       details.itemDescriptions(itemId),

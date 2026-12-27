@@ -26,6 +26,7 @@ import 'package:mydex_app/app/speech.dart';
 import 'package:mydex_app/app/sync_config.dart';
 import 'package:mydex_app/app/sync_controller.dart';
 import 'package:mydex_app/features/dex/detail_sections.dart';
+import 'package:mydex_app/features/dex/move_mechanics_section.dart';
 import 'package:mydex_app/features/dex/pokemon_detail_page.dart';
 import 'package:mydex_app/widgets/game_context_selector.dart';
 import 'package:mydex_app/widgets/form_artwork.dart';
@@ -1079,6 +1080,22 @@ void main() {
     expect(find.text('Alle Spiele zusammen'), findsOneWidget);
   });
 
+  testWidgets('grid cards fit a narrow phone with large text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pump(tester, const Size(320, 900));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DexPage)),
+    );
+    container.read(settingsProvider.notifier).setDexLayout(DexLayout.grid);
+    await container
+        .read(collectionProvider.notifier)
+        .setFavorite(const FormId('bulbasaur'), true);
+    await tester.pumpAndSettle();
+    expect(find.byType(PokemonCard), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('grid view and reduced motion are remembered', (tester) async {
     await _pump(tester, const Size(500, 1400));
     final container = ProviderScope.containerOf(
@@ -2092,6 +2109,171 @@ void main() {
       findsOneWidget,
     );
     semantics.dispose();
+  });
+
+  testWidgets('swiping back to a scrolled page keeps its app bar', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(420, 900));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Bisasam'));
+    await tester.pumpAndSettle();
+    double titleOpacity() => tester
+        .widget<AnimatedOpacity>(
+          find
+              .descendant(
+                of: find.byType(AppBar),
+                matching: find.byType(AnimatedOpacity),
+              )
+              .first,
+        )
+        .opacity;
+    await tester.drag(_detailScrollable(), const Offset(0, -900));
+    await tester.pumpAndSettle();
+    expect(titleOpacity(), 1);
+    await tester.fling(find.byType(PageView), const Offset(-400, 0), 2000);
+    await tester.pumpAndSettle();
+    expect(titleOpacity(), 0);
+    await tester.fling(find.byType(PageView), const Offset(400, 0), 2000);
+    await tester.pumpAndSettle();
+    final position = tester
+        .state<ScrollableState>(_detailScrollable())
+        .position;
+    expect(position.pixels, greaterThan(220));
+    expect(titleOpacity(), 1);
+  });
+
+  testWidgets('every tab of the detail page has its own scroll position', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(420, 900));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Bisasam'));
+    await tester.pumpAndSettle();
+    double offset() =>
+        tester.state<ScrollableState>(_detailScrollable()).position.pixels;
+    await tester.drag(_detailScrollable(), const Offset(0, -900));
+    await tester.pumpAndSettle();
+    final info = offset();
+    expect(info, greaterThan(400));
+    await _openTab(tester, 'Attacken');
+    expect(offset(), 0);
+    await _openTab(tester, 'Info');
+    expect(offset(), info);
+  });
+
+  testWidgets('the item list sorts accented names under their letter', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(500, 1800));
+    await tester.tap(find.byIcon(Icons.menu_book_outlined).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Items'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(SearchField).last, 'Äther');
+    await tester.pumpAndSettle();
+    double top(String name) =>
+        tester.getTopLeft(find.widgetWithText(ListTile, name)).dy;
+    expect(top('Äther'), lessThan(top('Top-Äther')));
+  });
+
+  testWidgets('an expansion shows the item prices of its base game', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(500, 1800));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DexPage)),
+    );
+    container
+        .read(settingsProvider.notifier)
+        .setGameVersion(const GameVersionId('the-isle-of-armor-sword'));
+    await tester.pumpAndSettle();
+    openItem(tester.element(find.byType(DexPage)), const ItemId('ultra-ball'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FactTile, 'Kaufpreis'), findsOneWidget);
+  });
+
+  testWidgets('other forms start at the first one, wherever the page is', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(420, 900));
+    await _search(tester, 'Pikachu');
+    await tester.tap(find.widgetWithText(PokemonRow, 'Pikachu').first);
+    await tester.pumpAndSettle();
+    final forms = find.descendant(
+      of: find.byType(OtherForms),
+      matching: find.byType(Scrollable),
+    );
+    for (var i = 0; i < 30 && forms.evaluate().isEmpty; i++) {
+      await tester.drag(_detailScrollable(), const Offset(0, -250));
+      await tester.pumpAndSettle();
+    }
+    expect(tester.state<ScrollableState>(forms).position.pixels, 0);
+  });
+
+  testWidgets('a page above the detail opens the form swiped away from', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(500, 1400));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Bisasam'));
+    await tester.pumpAndSettle();
+    await tester.fling(find.byType(PageView), const Offset(-400, 0), 2000);
+    await tester.pumpAndSettle();
+    FormId shown() =>
+        tester.widget<PokemonDetailView>(find.byType(PokemonDetailView)).formId;
+    expect(shown(), isNot(const FormId('bulbasaur')));
+    openItem(
+      tester.element(find.byType(PokemonDetailView)),
+      const ItemId('light-ball'),
+    );
+    await tester.pumpAndSettle();
+    openPokemonOf(
+      tester.element(find.byType(ItemPage)),
+      const FormId('bulbasaur'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ItemPage), findsNothing);
+    expect(shown(), const FormId('bulbasaur'));
+  });
+
+  testWidgets('type calculator: a hidden type never replaces a visible one', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(500, 1800));
+    await tester.tap(find.byIcon(Icons.menu_book_outlined).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Typen-Rechner'));
+    await tester.pumpAndSettle();
+    Finder chip(String type) => find.widgetWithText(FilterChip, type);
+    bool selected(String type) =>
+        tester.widget<FilterChip>(chip(type)).selected;
+    await tester.tap(chip('Normal'));
+    await tester.tap(chip('Stahl'));
+    await tester.pumpAndSettle();
+    // Generation 1 does not know Steel.
+    await _selectGame(tester, 'Gelb');
+    expect(chip('Stahl'), findsNothing);
+    await tester.tap(chip('Wasser'));
+    await tester.pumpAndSettle();
+    expect(selected('Normal'), isTrue);
+    expect(selected('Wasser'), isTrue);
+  });
+
+  testWidgets('effects of a move are shown in every game, labelled', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(500, 2400));
+    await _selectGame(tester, 'Gelb');
+    openMove(tester.element(find.byType(DexPage)), const MoveId('thunderbolt'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MoveMechanicsSection), findsOneWidget);
+  });
+
+  testWidgets('a window without a size does not break the navigation', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(420, 900));
+    tester.view.physicalSize = Size.zero;
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('reference: every page opens and leads on', (tester) async {

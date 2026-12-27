@@ -619,6 +619,9 @@ class OtherForms extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
+    // Without a key of its own it would share the stored scroll position of
+    // the page around it.
+    key: const PageStorageKey('other-forms'),
     scrollDirection: Axis.horizontal,
     child: IntrinsicHeight(
       child: Row(

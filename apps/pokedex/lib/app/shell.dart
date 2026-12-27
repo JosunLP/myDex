@@ -166,7 +166,8 @@ class _SingleLineLabels extends StatelessWidget {
     final available =
         (media.size.width - media.padding.horizontal) / labels.length - 2;
     return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: math.min(_maxScale, available / widest),
+      // A window without a size yet (or minimized) has no room at all.
+      maxScaleFactor: math.min(_maxScale, math.max(0, available / widest)),
       child: child,
     );
   }

@@ -49,11 +49,13 @@ GoRouter buildRouter({String initialLocation = '/dex'}) => GoRouter(
                 GoRoute(
                   path: 'pokemon/:formId',
                   // go_router keys pages by the route pattern: a new key per
-                  // form gives a new page state when opening another form.
+                  // form gives a new page state when opening another form,
+                  // and one per [openPokemon] when opening the same form again
+                  // after swiping away from it.
                   builder: (context, state) {
                     final formId = FormId(state.pathParameters['formId']!);
                     return PokemonDetailPage(
-                      key: ValueKey(formId),
+                      key: ValueKey((formId, state.extra)),
                       formId: formId,
                     );
                   },
@@ -210,9 +212,14 @@ void openPokemon(BuildContext context, FormId id, {required bool wide}) {
   if (wide) {
     context.go('/dex?form=${Uri.encodeQueryComponent(id.value)}');
   } else {
-    context.go('/dex/pokemon/${Uri.encodeComponent(id.value)}');
+    context.go(
+      '/dex/pokemon/${Uri.encodeComponent(id.value)}',
+      extra: ++_openedPokemon,
+    );
   }
 }
+
+var _openedPokemon = 0;
 
 /// [openPokemon] for the current window width.
 void openPokemonOf(BuildContext context, FormId id) => openPokemon(

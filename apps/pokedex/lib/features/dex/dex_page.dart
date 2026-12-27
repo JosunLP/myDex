@@ -300,13 +300,22 @@ class _DexBrowser extends ConsumerWidget {
               children: [
                 const Flexible(child: GameContextSelector()),
                 const SizedBox(width: Space.m),
-                AnimatedSwitcher(
-                  duration: Motion.of(context, Motion.short),
-                  child: Text(
-                    l10n.pokemonCount(items.length),
-                    key: ValueKey(items.length),
-                    style: textTheme.labelLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                // Large text on a narrow phone must leave room for the game.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: AnimatedSwitcher(
+                      duration: Motion.of(context, Motion.short),
+                      child: Text(
+                        l10n.pokemonCount(items.length),
+                        key: ValueKey(items.length),
+                        style: textTheme.labelLarge?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -699,24 +708,31 @@ class PokemonRow extends ConsumerWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
-                                    children: [
-                                      Text(
-                                        DexNumber.format(
-                                          item.displayNumber,
-                                          regional: item.regionalNumber != null,
+                                  // Shrinks when large text leaves too little room.
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Row(
+                                      children: [
+                                        Text(
+                                          DexNumber.format(
+                                            item.displayNumber,
+                                            regional:
+                                                item.regionalNumber != null,
+                                          ),
+                                          style: textTheme.labelMedium
+                                              ?.copyWith(
+                                                color: on,
+                                                height: 1.1,
+                                                fontFeatures: tabularFigures,
+                                              ),
                                         ),
-                                        style: textTheme.labelMedium?.copyWith(
+                                        FavoriteMark(
+                                          form: item.form.id,
                                           color: on,
-                                          height: 1.1,
-                                          fontFeatures: tabularFigures,
                                         ),
-                                      ),
-                                      FavoriteMark(
-                                        form: item.form.id,
-                                        color: on,
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                   Text(
                                     name,
@@ -814,19 +830,28 @@ class PokemonCard extends ConsumerWidget {
                   padding: const EdgeInsets.only(left: Space.m),
                   child: Row(
                     children: [
-                      Text(
-                        DexNumber.format(
-                          item.displayNumber,
-                          regional: item.regionalNumber != null,
-                        ),
-                        style: textTheme.labelLarge?.copyWith(
-                          color: on,
-                          fontFeatures: tabularFigures,
+                      Expanded(
+                        // Shrinks when large text leaves too little room.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                            children: [
+                              Text(
+                                DexNumber.format(
+                                  item.displayNumber,
+                                  regional: item.regionalNumber != null,
+                                ),
+                                style: textTheme.labelLarge?.copyWith(
+                                  color: on,
+                                  fontFeatures: tabularFigures,
+                                ),
+                              ),
+                              FavoriteMark(form: item.form.id, color: on),
+                            ],
+                          ),
                         ),
                       ),
-
-                      FavoriteMark(form: item.form.id, color: on),
-                      const Spacer(),
                       CaughtButton(form: item.form.id, color: on),
                     ],
                   ),

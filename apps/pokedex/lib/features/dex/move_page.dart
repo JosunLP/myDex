@@ -55,7 +55,7 @@ class MovePage extends ConsumerWidget {
     final description = profile == null
         ? null
         : gameDescription(ref, details.moveDescriptions(moveId), lang);
-    final mechanics = national ? details.moveMechanics(moveId) : null;
+    final mechanics = profile == null ? null : details.moveMechanics(moveId);
     String num(int? v) => v?.toString() ?? l10n.valueNone;
     final tint = profile == null ? scheme.primary : typeColor(profile.type);
 

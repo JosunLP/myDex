@@ -53,7 +53,11 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
   }();
   late int _index = _ids.indexOf(widget.formId);
   late final _pages = PageController(initialPage: _index);
-  bool _scrolled = false;
+
+  /// Pages scrolled past their header. Each keeps its scroll position, so
+  /// after swiping back the app bar must still match it.
+  final _scrolledPages = <int>{};
+  bool get _scrolled => _scrolledPages.contains(_index);
 
   @override
   void dispose() {
@@ -79,10 +83,14 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
     return true;
   }
 
-  bool _onScroll(ScrollNotification n) {
-    if (n.metrics.axis != Axis.vertical) return false;
-    final scrolled = n.metrics.pixels > 220;
-    if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
+  bool _onScroll(int page, ScrollMetrics metrics) {
+    if (metrics.axis != Axis.vertical) return false;
+    final scrolled = metrics.pixels > 220;
+    if (scrolled != _scrolledPages.contains(page)) {
+      setState(
+        () => scrolled ? _scrolledPages.add(page) : _scrolledPages.remove(page),
+      );
+    }
     return false;
   }
 
@@ -139,23 +147,28 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
                     compact: _scrolled,
                     onTap: () => _show(next.id),
                   ),
-            body: NotificationListener<ScrollNotification>(
-              onNotification: _onScroll,
-              child: DetailPager(
-                show: _show,
-                child: PageView.builder(
-                  controller: _pages,
-                  itemCount: _ids.length,
-                  onPageChanged: (i) {
-                    HapticFeedback.selectionClick();
-                    setState(() {
-                      _index = i;
-                      _scrolled = false;
-                    });
-                  },
-                  itemBuilder: (context, i) =>
-                      PokemonDetailView(formId: _ids[i], standalone: true),
-                ),
+            body: DetailPager(
+              show: _show,
+              child: PageView.builder(
+                controller: _pages,
+                itemCount: _ids.length,
+                onPageChanged: (i) {
+                  HapticFeedback.selectionClick();
+                  setState(() => _index = i);
+                },
+                // Restoring a position sends no scroll notification, only
+                // new metrics.
+                itemBuilder: (context, i) =>
+                    NotificationListener<ScrollMetricsNotification>(
+                      onNotification: (n) => _onScroll(i, n.metrics),
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: (n) => _onScroll(i, n.metrics),
+                        child: PokemonDetailView(
+                          formId: _ids[i],
+                          standalone: true,
+                        ),
+                      ),
+                    ),
               ),
             ),
           );
@@ -349,7 +362,9 @@ class PokemonDetailView extends ConsumerWidget {
       child: Material(
         color: scheme.surface,
         child: CustomScrollView(
-          key: PageStorageKey('detail-${formId.value}'),
+          // Each tab has its own position: that of a long tab would open
+          // another one in the middle or at its end.
+          key: PageStorageKey('detail-${formId.value}-${tab.name}'),
           slivers: [
             // Keeps the pinned tabs below the transparent app bar.
             if (standalone)

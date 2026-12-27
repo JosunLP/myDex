@@ -178,8 +178,12 @@ class _LexiconPageState extends ConsumerState<LexiconPage> {
           entry(a.name, Icons.bolt, (c) => openAbility(c, a.id)),
       ],
     };
-    return entries
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    // Accented initials belong to their letter, not behind Z.
+    final keys = {
+      for (final e in entries)
+        e: normalizeSearchText(e.name).replaceAll('œ', 'oe'),
+    };
+    return entries..sort((a, b) => keys[a]!.compareTo(keys[b]!));
   }
 
   @override

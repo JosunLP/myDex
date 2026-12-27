@@ -7,8 +7,7 @@ import '../../widgets/stat_bars.dart';
 import 'detail_sections.dart';
 
 /// Target, properties and numeric effects of a move. The source only knows
-/// the newest state, so this is shown in the International Pokédex only
-/// (ADR 0021).
+/// the newest state; shown in every game and labelled as such (ADR 0023).
 class MoveMechanicsSection extends StatelessWidget {
   const MoveMechanicsSection({super.key, required this.mechanics});
 

@@ -29,16 +29,22 @@ class _TypeToolPageState extends ConsumerState<TypeToolPage> {
   /// Chosen types, oldest first: one for attacking, up to two defending.
   late List<PokemonType> _types = widget.initial.take(2).toList();
 
+  /// Chosen types the selected game knows; a hidden one neither counts nor
+  /// takes the place of a visible one.
+  List<PokemonType> _visible(Ruleset ruleset) =>
+      _types.where(TypeChart.forEra(ruleset.typeChartEra).contains).toList();
+
   void _toggle(PokemonType t) => setState(() {
-    if (_types.contains(t)) {
+    final visible = _visible(ref.read(gameContextProvider).ruleset);
+    if (visible.contains(t)) {
       _types = [
-        for (final x in _types)
+        for (final x in visible)
           if (x != t) x,
       ];
     } else {
-      final kept = _attack || _types.length > 1
-          ? _types.skip(_attack ? _types.length : 1)
-          : _types;
+      final kept = _attack || visible.length > 1
+          ? visible.skip(_attack ? visible.length : 1)
+          : visible;
       _types = [...kept, t];
     }
   });
@@ -51,8 +57,7 @@ class _TypeToolPageState extends ConsumerState<TypeToolPage> {
     final chart = TypeChart.forEra(ctx.ruleset.typeChartEra);
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    // A type the selected game does not know no longer counts.
-    final types = _types.where(chart.contains).toList();
+    final types = _visible(ctx.ruleset);
 
     return Scaffold(
       appBar: AppBar(
@@ -97,7 +102,7 @@ class _TypeToolPageState extends ConsumerState<TypeToolPage> {
                       selected: {_attack},
                       onSelectionChanged: (s) => setState(() {
                         _attack = s.single;
-                        _types = _types.take(1).toList();
+                        _types = types.take(1).toList();
                       }),
                     ),
                   ),
