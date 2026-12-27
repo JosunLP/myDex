@@ -1,0 +1,458 @@
+{
+  "revision": "pokeapi-acf7a9d-s8-r4",
+  "totals": {
+    "species": 1025,
+    "forms": 1351,
+    "moves": 920,
+    "abilities": 315,
+    "items": 2223,
+    "locations": 1104,
+    "learnsets": 665810,
+    "encounters": 85221,
+    "games": 53
+  },
+  "groups": [
+    {
+      "id": "red-green-japan",
+      "generation": 1,
+      "names": [
+        "Red",
+        "Green"
+      ],
+      "pokemon": 151,
+      "gaps": 0,
+      "moves": 4128,
+      "encounters": 1764,
+      "entries": 0,
+      "held": 0
+    },
+    {
+      "id": "blue-japan",
+      "generation": 1,
+      "names": [
+        "Blue"
+      ],
+      "pokemon": 151,
+      "gaps": 0,
+      "moves": 4128,
+      "encounters": 6,
+      "entries": 0,
+      "held": 0
+    },
+    {
+      "id": "red-blue",
+      "generation": 1,
+      "names": [
+        "Red",
+        "Blue"
+      ],
+      "pokemon": 151,
+      "gaps": 0,
+      "moves": 4128,
+      "encounters": 1782,
+      "entries": 151,
+      "held": 0
+    },
+    {
+      "id": "yellow",
+      "generation": 1,
+      "names": [
+        "Yellow"
+      ],
+      "pokemon": 151,
+      "gaps": 0,
+      "moves": 4152,
+      "encounters": 877,
+      "entries": 151,
+      "held": 0
+    },
+    {
+      "id": "gold-silver",
+      "generation": 2,
+      "names": [
+        "Gold",
+        "Silver"
+      ],
+      "pokemon": 251,
+      "gaps": 0,
+      "moves": 9056,
+      "encounters": 5640,
+      "entries": 251,
+      "held": 0
+    },
+    {
+      "id": "crystal",
+      "generation": 2,
+      "names": [
+        "Crystal"
+      ],
+      "pokemon": 251,
+      "gaps": 0,
+      "moves": 9286,
+      "encounters": 3183,
+      "entries": 251,
+      "held": 0
+    },
+    {
+      "id": "ruby-sapphire",
+      "generation": 3,
+      "names": [
+        "Ruby",
+        "Sapphire"
+      ],
+      "pokemon": 389,
+      "gaps": 0,
+      "moves": 13955,
+      "encounters": 3057,
+      "entries": 386,
+      "held": 120
+    },
+    {
+      "id": "emerald",
+      "generation": 3,
+      "names": [
+        "Emerald"
+      ],
+      "pokemon": 390,
+      "gaps": 0,
+      "moves": 19304,
+      "encounters": 1647,
+      "entries": 386,
+      "held": 120
+    },
+    {
+      "id": "colosseum",
+      "generation": 3,
+      "names": [
+        "Colosseum"
+      ],
+      "pokemon": 389,
+      "gaps": 0,
+      "moves": 12976,
+      "encounters": 83,
+      "entries": 0,
+      "held": 14
+    },
+    {
+      "id": "xd",
+      "generation": 3,
+      "names": [
+        "XD"
+      ],
+      "pokemon": 389,
+      "gaps": 0,
+      "moves": 15694,
+      "encounters": 104,
+      "entries": 0,
+      "held": 21
+    },
+    {
+      "id": "firered-leafgreen",
+      "generation": 3,
+      "names": [
+        "FireRed",
+        "LeafGreen"
+      ],
+      "pokemon": 391,
+      "gaps": 0,
+      "moves": 16486,
+      "encounters": 4234,
+      "entries": 386,
+      "held": 115
+    },
+    {
+      "id": "diamond-pearl",
+      "generation": 4,
+      "names": [
+        "Diamond",
+        "Pearl"
+      ],
+      "pokemon": 501,
+      "gaps": 0,
+      "moves": 26301,
+      "encounters": 8784,
+      "entries": 493,
+      "held": 209
+    },
+    {
+      "id": "platinum",
+      "generation": 4,
+      "names": [
+        "Platinum"
+      ],
+      "pokemon": 508,
+      "gaps": 0,
+      "moves": 30897,
+      "encounters": 4231,
+      "entries": 493,
+      "held": 210
+    },
+    {
+      "id": "heartgold-soulsilver",
+      "generation": 4,
+      "names": [
+        "HeartGold",
+        "SoulSilver"
+      ],
+      "pokemon": 508,
+      "gaps": 0,
+      "moves": 32216,
+      "encounters": 12430,
+      "entries": 493,
+      "held": 206
+    },
+    {
+      "id": "black-white",
+      "generation": 5,
+      "names": [
+        "Black",
+        "White"
+      ],
+      "pokemon": 667,
+      "gaps": 0,
+      "moves": 33756,
+      "encounters": 5392,
+      "entries": 649,
+      "held": 260
+    },
+    {
+      "id": "black-2-white-2",
+      "generation": 5,
+      "names": [
+        "Black 2",
+        "White 2"
+      ],
+      "pokemon": 673,
+      "gaps": 0,
+      "moves": 41544,
+      "encounters": 7700,
+      "entries": 649,
+      "held": 259
+    },
+    {
+      "id": "x-y",
+      "generation": 6,
+      "names": [
+        "X",
+        "Y"
+      ],
+      "pokemon": 784,
+      "gaps": 0,
+      "moves": 42886,
+      "encounters": 2940,
+      "entries": 721,
+      "held": 186
+    },
+    {
+      "id": "omega-ruby-alpha-sapphire",
+      "generation": 6,
+      "names": [
+        "Omega Ruby",
+        "Alpha Sapphire"
+      ],
+      "pokemon": 811,
+      "gaps": 0,
+      "moves": 54392,
+      "encounters": 1052,
+      "entries": 721,
+      "held": 247
+    },
+    {
+      "id": "sun-moon",
+      "generation": 7,
+      "names": [
+        "Sun",
+        "Moon"
+      ],
+      "pokemon": 944,
+      "gaps": 0,
+      "moves": 49542,
+      "encounters": 1781,
+      "entries": 302,
+      "held": 329
+    },
+    {
+      "id": "ultra-sun-ultra-moon",
+      "generation": 7,
+      "names": [
+        "Ultra Sun",
+        "Ultra Moon"
+      ],
+      "pokemon": 959,
+      "gaps": 0,
+      "moves": 62021,
+      "encounters": 2432,
+      "entries": 410,
+      "held": 335
+    },
+    {
+      "id": "lets-go-pikachu-lets-go-eevee",
+      "generation": 7,
+      "names": [
+        "Let’s Go, Pikachu!",
+        "Let’s Go, Eevee!"
+      ],
+      "pokemon": 188,
+      "gaps": 0,
+      "moves": 5776,
+      "encounters": 1386,
+      "entries": 153,
+      "held": 0
+    },
+    {
+      "id": "sword-shield",
+      "generation": 8,
+      "names": [
+        "Sword",
+        "Shield"
+      ],
+      "pokemon": 784,
+      "gaps": 0,
+      "moves": 44207,
+      "encounters": 21593,
+      "entries": 609,
+      "held": 0
+    },
+    {
+      "id": "the-isle-of-armor",
+      "generation": 8,
+      "names": [
+        "Sword: The Isle of Armor",
+        "Shield: The Isle of Armor"
+      ],
+      "expansion": true,
+      "pokemon": 784,
+      "gaps": 0,
+      "moves": 0,
+      "encounters": 14298,
+      "entries": 0,
+      "held": 0
+    },
+    {
+      "id": "the-crown-tundra",
+      "generation": 8,
+      "names": [
+        "Sword: The Crown Tundra",
+        "Shield: The Crown Tundra"
+      ],
+      "expansion": true,
+      "pokemon": 784,
+      "gaps": 0,
+      "moves": 0,
+      "encounters": 11189,
+      "entries": 0,
+      "held": 0
+    },
+    {
+      "id": "brilliant-diamond-shining-pearl",
+      "generation": 8,
+      "names": [
+        "Brilliant Diamond",
+        "Shining Pearl"
+      ],
+      "pokemon": 508,
+      "gaps": 0,
+      "moves": 25678,
+      "encounters": 0,
+      "entries": 493,
+      "held": 0
+    },
+    {
+      "id": "legends-arceus",
+      "generation": 8,
+      "names": [
+        "Legends: Arceus"
+      ],
+      "pokemon": 261,
+      "gaps": 0,
+      "moves": 5449,
+      "encounters": 0,
+      "entries": 241,
+      "held": 0
+    },
+    {
+      "id": "scarlet-violet",
+      "generation": 9,
+      "names": [
+        "Scarlet",
+        "Violet"
+      ],
+      "pokemon": 870,
+      "gaps": 0,
+      "moves": 54266,
+      "encounters": 0,
+      "entries": 664,
+      "held": 0
+    },
+    {
+      "id": "the-teal-mask",
+      "generation": 9,
+      "names": [
+        "Scarlet: The Teal Mask",
+        "Violet: The Teal Mask"
+      ],
+      "expansion": true,
+      "pokemon": 860,
+      "gaps": 0,
+      "moves": 0,
+      "encounters": 0,
+      "entries": 0,
+      "held": 0
+    },
+    {
+      "id": "the-indigo-disk",
+      "generation": 9,
+      "names": [
+        "Scarlet: The Indigo Disk",
+        "Violet: The Indigo Disk"
+      ],
+      "expansion": true,
+      "pokemon": 870,
+      "gaps": 0,
+      "moves": 0,
+      "encounters": 0,
+      "entries": 0,
+      "held": 0
+    },
+    {
+      "id": "legends-za",
+      "generation": 9,
+      "names": [
+        "Legends: Z-A"
+      ],
+      "pokemon": 512,
+      "gaps": 0,
+      "moves": 23776,
+      "encounters": 0,
+      "entries": 232,
+      "held": 0
+    },
+    {
+      "id": "mega-dimension",
+      "generation": 9,
+      "names": [
+        "Mega Dimension"
+      ],
+      "expansion": true,
+      "pokemon": 512,
+      "gaps": 0,
+      "moves": 0,
+      "encounters": 0,
+      "entries": 0,
+      "held": 0
+    },
+    {
+      "id": "champions",
+      "generation": 9,
+      "names": [
+        "Champions"
+      ],
+      "pokemon": 386,
+      "gaps": 0,
+      "moves": 19810,
+      "encounters": 0,
+      "entries": 0,
+      "held": 0
+    }
+  ]
+}

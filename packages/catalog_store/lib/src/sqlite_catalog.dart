@@ -463,10 +463,27 @@ class SqliteCatalogDetails implements CatalogDetails {
   final _areaId = <int, String>{};
   final _methodId = <int, String>{};
 
+  /// Expansions run in their base game, and the source lists the learnsets
+  /// of both under the base game (ADR 0008): expansion → base game.
+  late final Map<int, int> _learnsetBase = {
+    for (final r in _db.select(
+      '''SELECT DISTINCT v.version_group AS g, b.version_group AS base
+         FROM version v JOIN version b ON b.rid = v.base
+         WHERE NOT EXISTS (
+           SELECT 1 FROM learnset l WHERE l.version_group = v.version_group)''',
+    ))
+      r['g'] as int: r['base'] as int,
+  };
+
+  int? _learnsetGroup(VersionGroupId group) {
+    final g = _groupRid[group.value];
+    return _learnsetBase[g] ?? g;
+  }
+
   @override
   List<LearnsetEntry> learnset(FormId form, VersionGroupId group) {
     final f = _formRid[form.value];
-    final g = _groupRid[group.value];
+    final g = _learnsetGroup(group);
     if (f == null || g == null) return const [];
     final rows = _db.select(
       '''
@@ -543,7 +560,7 @@ class SqliteCatalogDetails implements CatalogDetails {
   @override
   List<MoveLearner> learnersOf(MoveId move, VersionGroupId group) {
     final m = _moveRid[move.value];
-    final g = _groupRid[group.value];
+    final g = _learnsetGroup(group);
     if (m == null || g == null) return const [];
     final byForm = <int, Set<LearnMethod>>{};
     for (final r in _db.select(
@@ -956,16 +973,25 @@ class SqliteCatalogDetails implements CatalogDetails {
 
   @override
   List<CoverageRow> coverage() => [
-    for (final r in _db.select('''SELECT c.*, g.id AS gid FROM coverage c
-         JOIN version_group g ON g.rid = c.version_group ORDER BY g.sort'''))
+    // Expansions count the learnsets and texts of their base game: that is
+    // what their pages show.
+    for (final r in _db.select('''SELECT c.*, g.id AS gid,
+           max(c.learnset_entries, coalesce(b.learnset_entries, 0)) AS moves,
+           max(c.dex_texts, coalesce(b.dex_texts, 0)) AS texts
+         FROM coverage c JOIN version_group g ON g.rid = c.version_group
+         LEFT JOIN (
+           SELECT DISTINCT v.version_group AS g, x.version_group AS base
+           FROM version v JOIN version x ON x.rid = v.base) e ON e.g = g.rid
+         LEFT JOIN coverage b ON b.version_group = e.base
+         ORDER BY g.sort'''))
       CoverageRow(
         versionGroup: VersionGroupId(r['gid'] as String),
         formsConfirmed: r['forms_confirmed'] as int,
         formsUnavailable: r['forms_unavailable'] as int,
         formsGaps: r['forms_gaps'] as int,
-        learnsetEntries: r['learnset_entries'] as int,
+        learnsetEntries: r['moves'] as int,
         encounterEntries: r['encounter_entries'] as int,
-        dexTexts: r['dex_texts'] as int,
+        dexTexts: r['texts'] as int,
       ),
   ];
 

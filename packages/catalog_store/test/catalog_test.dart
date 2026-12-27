@@ -408,6 +408,31 @@ void main() {
       );
     });
 
+    test('expansions use the learnsets of their base game', () {
+      const pikachu = FormId('pikachu');
+      for (final (expansion, base) in const [
+        ('the-indigo-disk', 'scarlet-violet'),
+        ('the-crown-tundra', 'sword-shield'),
+        ('mega-dimension', 'legends-za'),
+      ]) {
+        final own = details.learnset(pikachu, VersionGroupId(expansion));
+        expect(own, isNotEmpty, reason: expansion);
+        expect(
+          own.map((e) => (e.move, e.method, e.level)),
+          details
+              .learnset(pikachu, VersionGroupId(base))
+              .map((e) => (e.move, e.method, e.level)),
+        );
+      }
+      expect(
+        details.learnersOf(
+          const MoveId('thunderbolt'),
+          const VersionGroupId('the-teal-mask'),
+        ),
+        isNotEmpty,
+      );
+    });
+
     test('machines name their move per game', () {
       final item = catalog.items.values.firstWhere(
         (i) => details.machineMoves(i.id).isNotEmpty,

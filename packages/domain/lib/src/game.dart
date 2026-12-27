@@ -117,7 +117,8 @@ class VersionGroup {
   final int order;
 
   /// Whether the catalog contains core data (e.g. learnsets) for this group.
-  /// Marked as "no data" in the game picker.
+  /// Marked as "no data" in the game picker, except for expansions, which
+  /// use the data of their base game.
   final bool hasData;
 }
 

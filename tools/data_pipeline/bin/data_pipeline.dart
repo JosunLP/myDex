@@ -121,6 +121,11 @@ Future<void> main(List<String> args) async {
         sourceRevision: pokeApiCommit,
         sequence: catalogSequence,
       );
+      writeHandbookCoverage(
+        File('${outDir.path}/catalog.sqlite'),
+        File('${root.path}/website/.vitepress/data/coverage.json'),
+        revision: revision,
+      );
       stdout.writeln(
         'Pack ${manifest.revision}: ${manifest.size} bytes, sha256 ${manifest.sha256}',
       );

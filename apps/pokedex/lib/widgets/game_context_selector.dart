@@ -272,7 +272,11 @@ class _GamePickerState extends ConsumerState<_GamePicker> {
                         GameTile(
                           version: v,
                           name: v.name(lang),
-                          hint: catalog.versionGroups[v.versionGroupId]!.hasData
+                          hint:
+                              v.baseVersionId != null ||
+                                  catalog
+                                      .versionGroups[v.versionGroupId]!
+                                      .hasData
                               ? null
                               : l10n.noGameData,
                           generation: gen,
