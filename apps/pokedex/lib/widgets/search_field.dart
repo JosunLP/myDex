@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Search field in the style of the Material SearchBar, but as a single text
 /// field at least 56 px high. The SearchBar only reports the text line (24 px)

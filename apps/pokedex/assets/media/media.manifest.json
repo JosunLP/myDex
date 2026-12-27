@@ -1,8 +1,8 @@
 {
-  "revision": "sprites-d8c2fb7-m2-a256-v1-c1-s96-v1-cacf7a9d-r3",
+  "revision": "sprites-d7b009d-m2-a256-v1-c1-s96-v1-cacf7a9d-r4",
   "schemaVersion": 2,
-  "sha256": "6dec88cabbdb6352c4c5080baea07fd460c70dd7b78b9f0e0d75a1bf0a53ad5b",
-  "size": 65732608,
+  "sha256": "3a1936b3233877a96fc83b137ff2b2e65130c6bf245ad023031de124927b9adb",
+  "size": 65888256,
   "source": "PokeAPI/sprites",
-  "sourceRevision": "d8c2fb78563e28ad7b3abe938cf6e79998d04e90"
+  "sourceRevision": "d7b009d97244ac1454f6ef44ed808ad5b9f8edab"
 }

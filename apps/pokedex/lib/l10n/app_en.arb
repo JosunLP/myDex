@@ -776,7 +776,7 @@
   "helpAvailabilityTitle": "Data gaps and availability",
   "helpAvailabilityBody": "myDex distinguishes \"confirmed not in the game\" from \"not researched yet\". A data gap never means a Pokémon is missing. \"Data & coverage\" shows how complete the data is for each game.",
   "helpSearchTitle": "Search",
-  "helpSearchBody": "Search by name or number in any catalog language, for example \"charizard\" or \"6\". Small typos are tolerated. Moves and abilities appear in the results as well. Filters combine types, generations and your collection status; save frequently used filters as presets.",
+  "helpSearchBody": "Search by name or number in any catalog language, for example \"charizard\" or \"6\". Small typos are tolerated. Moves, abilities and items appear in the results as well. Filters combine types, generations and your collection status; save frequently used filters as presets.",
   "helpLocationsTitle": "Locations",
   "helpLocationsBody": "Encounters are listed per game version with method, levels, chance and conditions. Gifts and in-game trades count as encounter methods. Evolution and breeding are shown as further ways to obtain a Pokémon. Version exclusives show which games you can trade them from; Mythical Pokémon are marked as event Pokémon. Specific event dates are not included.",
   "helpCollectionTitle": "Collection",
@@ -1376,5 +1376,229 @@
         "type": "int"
       }
     }
-  }
+  },
+  "toolsTitle": "Reference",
+  "toolsSubtitle": "Items, moves, types, natures and comparison",
+  "lexiconItems": "Items",
+  "lexiconItemsHint": "Descriptions, prices and holders",
+  "lexiconMovesHint": "Values per game, effects and who learns them",
+  "lexiconAbilitiesHint": "Descriptions and who has them",
+  "lexiconSearch": "Search in every language",
+  "lexiconCount": "{count, plural, =1{1 entry} other{{count} entries}}",
+  "@lexiconCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "typeToolTitle": "Type calculator",
+  "typeToolHint": "Strengths and weaknesses of every type combination",
+  "typeToolRules": "Type chart of: {game}",
+  "@typeToolRules": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "typeToolDefend": "Defence",
+  "typeToolAttack": "Attack",
+  "typeToolPickDefend": "Choose one or two types of the defending Pokémon.",
+  "typeToolPickAttack": "Choose the type of the move.",
+  "typeToolStrong": "Super effective against",
+  "typeToolWeak": "Not very effective against",
+  "typeToolNone": "No effect on",
+  "typeToolPokemon": "{count, plural, =1{1 Pokémon with exactly these types} other{{count} Pokémon with exactly these types}}",
+  "@typeToolPokemon": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "naturesTitle": "Natures",
+  "naturesHint": "Which stats rise and fall",
+  "naturesIntro": "A nature raises one stat by 10% and lowers another by 10%. Natures exist since the third generation.",
+  "natureNeutral": "Neutral",
+  "natureEffect": "+10% {up}, −10% {down}",
+  "@natureEffect": {
+    "placeholders": {
+      "up": {
+        "type": "String"
+      },
+      "down": {
+        "type": "String"
+      }
+    }
+  },
+  "natureAll": "All",
+  "compareTitle": "Compare Pokémon",
+  "compareHint": "Base stats, types and abilities side by side",
+  "comparePick": "Choose a Pokémon",
+  "compareWith": "Compare with …",
+  "compareSwap": "Swap sides",
+  "compareStat": "{stat}: {a} versus {b}",
+  "@compareStat": {
+    "placeholders": {
+      "stat": {
+        "type": "String"
+      },
+      "a": {
+        "type": "int"
+      },
+      "b": {
+        "type": "int"
+      }
+    }
+  },
+  "compareNoStats": "At least one of the two Pokémon has no base stats in {game}.",
+  "@compareNoStats": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "itemPocket": "{key, select, battle{Battle items} berries{Berries} key{Key items} machines{Machines} mail{Mail} medicine{Medicine} misc{Items} pokeballs{Poké Balls} other{Items}}",
+  "@itemPocket": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "itemPocketLabel": "Pocket",
+  "itemPriceBuy": "Purchase price",
+  "itemPriceSell": "Selling price",
+  "itemPriceValue": "{value} Poké Dollars",
+  "@itemPriceValue": {
+    "placeholders": {
+      "value": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "itemPriceNotForSale": "Not for sale",
+  "itemPrices": "Prices in the games",
+  "itemPricesHint": "Only prices known to the data source. A missing game means: not recorded.",
+  "itemNotInGame": "The data source does not list this item for {game}.",
+  "@itemNotInGame": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "itemNoDetails": "No further details are recorded for this item yet.",
+  "itemHolders": "Held by wild Pokémon ({game})",
+  "@itemHolders": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "itemHoldersNational": "Held by wild Pokémon (best chance in any game)",
+  "itemEvolutions": "Evolutions with this item",
+  "itemForms": "Forms through this item",
+  "itemMachine": "Move of this machine",
+  "sectionHeldItems": "Held items",
+  "heldItemsHint": "Chance that a wild one holds the item",
+  "heldItemsNone": "No held items are recorded for this game.",
+  "heldItemsGap": "The data source has no information on held items for this game yet.",
+  "percentValue": "{value}%",
+  "@percentValue": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "sectionFormTrigger": "How this form comes about",
+  "formTrigger": "{key, select, held_item{The Pokémon holds this item} consumed_item{Use the item (consumed)} key_item{Use the key item} ability{Through this ability} gigantamax_factor{Dynamax with the Gigantamax Factor} move{With this move} other{Special condition}}",
+  "@formTrigger": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "formDexEntry": "Entry of this form",
+  "profileExperience": "Experience to Lv. 100",
+  "statRange": "Stats in battle",
+  "statRangeHint": "Lowest and highest possible value without items and battle effects.",
+  "statRangeLevel": "Lv. {level}",
+  "@statRangeLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "sectionMechanics": "Effect in detail",
+  "mechanicsHint": "As in the newest games; older ones may differ.",
+  "mechanicsTarget": "Target",
+  "mechanicsGap": "Properties or numbers of this move are still missing in the data source.",
+  "moveTarget": "{key, select, all_allies{All allies} all_opponents{All opponents} all_other_pokemon{All other Pokémon} all_pokemon{All Pokémon} ally{One ally} entire_field{Entire field} fainting_pokemon{A fainted Pokémon} opponents_field{Opposing side} random_opponent{Random opponent} selected_pokemon{One chosen Pokémon} selected_pokemon_me_first{One chosen Pokémon} specific_move{Depends on the move} user{User} user_and_allies{User and allies} user_or_ally{User or ally} users_field{User’s side} other{Unknown}}",
+  "@moveTarget": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "moveFlag": "{key, select, contact{Makes contact} mirror{Copied by Mirror Move} protect{Blocked by Protect} punch{Punching move} charge{Needs a charging turn} dance{Dance move} snatch{Can be snatched} distance{Hits distant targets} authentic{Bypasses Substitute} reflectable{Reflected by Magic Coat} gravity{Unusable under Gravity} non_sky_battle{Not in Sky Battles} bite{Biting move} sound{Sound-based move} mental{Mental effect} recharge{Must recharge afterwards} heal{Heals} powder{Powder move} ballistics{Ball or bomb move} defrost{Thaws the user} pulse{Pulse move} other{Property}}",
+  "@moveFlag": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "moveAilment": "{key, select, burn{Burn} confusion{Confusion} disable{Move disabled} embargo{Items blocked} freeze{Freeze} heal_block{Healing blocked} infatuation{Infatuation} ingrain{Rooted} leech_seed{Leech Seed} nightmare{Nightmare} no_type_immunity{Type immunity removed} paralysis{Paralysis} perish_song{Faints after three turns} poison{Poison} protect{Protection} silence{Sound moves blocked} sleep{Sleep} tar_shot{Weak to Fire} torment{No move twice in a row} trap{Trapped} yawn{Falls asleep next turn} other{Status condition}}",
+  "@moveAilment": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "mechanicsAilment": "Status effect",
+  "mechanicsChance": "{effect} ({chance}%)",
+  "@mechanicsChance": {
+    "placeholders": {
+      "effect": {
+        "type": "String"
+      },
+      "chance": {
+        "type": "int"
+      }
+    }
+  },
+  "mechanicsHits": "Hits",
+  "mechanicsTurns": "Duration in turns",
+  "mechanicsDrain": "Healing from damage",
+  "mechanicsRecoil": "Recoil",
+  "mechanicsHealing": "Healing (max. HP)",
+  "mechanicsCost": "Cost (max. HP)",
+  "mechanicsCrit": "Critical hit ratio",
+  "mechanicsCritStage": "+{stage}",
+  "@mechanicsCritStage": {
+    "placeholders": {
+      "stage": {
+        "type": "int"
+      }
+    }
+  },
+  "mechanicsFlinch": "Flinch",
+  "mechanicsStats": "Stat changes",
+  "statAccuracy": "Accuracy",
+  "statEvasion": "Evasion",
+  "machineOf": "Machines",
+  "helpItemsTitle": "Items",
+  "helpItemsBody": "You find items through the Dex search or under “Reference”. The page of an item shows its description from the selected game, recorded prices, wild Pokémon that hold it, evolutions and forms it triggers and, for machines, the move. The data source knows held items only for some of the games; missing information is marked as a gap.",
+  "helpToolsTitle": "Reference and comparison",
+  "helpToolsBody": "The book icon in the Dex opens the reference: all items, moves and abilities, a type calculator with the rules of the selected game, the natures and the comparison of two Pokémon. You can also start a comparison directly at the base stats of a Pokémon."
 }

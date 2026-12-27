@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -42,18 +44,21 @@ class AppShell extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(top: BorderSide(color: scheme.outlineVariant)),
           ),
-          child: NavigationBar(
-            selectedIndex: shell.currentIndex,
-            onDestinationSelected: _select,
-            animationDuration: Motion.of(context, Motion.medium),
-            destinations: [
-              for (final (icon, selected, label) in destinations)
-                NavigationDestination(
-                  icon: Icon(icon),
-                  selectedIcon: Icon(selected),
-                  label: label,
-                ),
-            ],
+          child: _SingleLineLabels(
+            labels: [for (final (_, _, label) in destinations) label],
+            child: NavigationBar(
+              selectedIndex: shell.currentIndex,
+              onDestinationSelected: _select,
+              animationDuration: Motion.of(context, Motion.medium),
+              destinations: [
+                for (final (icon, selected, label) in destinations)
+                  NavigationDestination(
+                    icon: Icon(icon),
+                    selectedIcon: Icon(selected),
+                    label: label,
+                  ),
+              ],
+            ),
           ),
         ),
       );
@@ -115,6 +120,54 @@ class AppShell extends StatelessWidget {
           Expanded(child: shell),
         ],
       ),
+    );
+  }
+}
+
+/// Scales the text of a bottom bar down until its longest label fits its
+/// destination on one line. Without this, large system text or a wide system
+/// font breaks "Sammlung" in the middle of the word on narrow phones.
+class _SingleLineLabels extends StatelessWidget {
+  const _SingleLineLabels({required this.labels, required this.child});
+
+  final List<String> labels;
+  final Widget child;
+
+  /// The bar itself never enlarges its labels beyond this.
+  static const _maxScale = 1.3;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    // The selected (boldest) style is the widest one.
+    final style = DefaultTextStyle.of(context).style.merge(
+      NavigationBarTheme.of(
+        context,
+      ).labelTextStyle?.resolve(const {WidgetState.selected}),
+    );
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      maxLines: 1,
+    );
+    var widest = 0.0;
+    for (final label in labels) {
+      painter
+        ..text = TextSpan(
+          text: label,
+          // Applied by Text for "bold text" in the system settings.
+          style: media.boldText
+              ? style.copyWith(fontWeight: FontWeight.bold)
+              : style,
+        )
+        ..layout();
+      widest = math.max(widest, painter.width);
+    }
+    painter.dispose();
+    final available =
+        (media.size.width - media.padding.horizontal) / labels.length - 2;
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: math.min(_maxScale, available / widest),
+      child: child,
     );
   }
 }

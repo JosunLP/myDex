@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,6 +23,7 @@ import '../../widgets/motion.dart';
 import '../../widgets/search_field.dart';
 import '../../widgets/type_badge.dart';
 import 'filter_sheet.dart';
+import 'item_page.dart';
 import 'pokemon_detail_page.dart';
 
 class DexQuery extends Notifier<String> {
@@ -35,15 +36,12 @@ class DexQuery extends Notifier<String> {
 /// Search text of the Dex list; kept across selection and navigation.
 final dexQueryProvider = NotifierProvider<DexQuery, String>(DexQuery.new);
 
-/// Moves and abilities for the search query (full-text index in the catalog).
+/// Moves, abilities and items for the search query (full-text index in the
+/// catalog).
 final entityResultsProvider = Provider<List<EntityHit>>((ref) {
   final query = ref.watch(dexQueryProvider).trim();
   if (query.isEmpty) return const [];
-  return [
-    for (final hit
-        in ref.watch(catalogDetailsProvider).searchEntities(query, limit: 20))
-      if (hit.kind != EntityKind.item) hit,
-  ];
+  return ref.watch(catalogDetailsProvider).searchEntities(query, limit: 30);
 });
 
 /// Result list in the current game context, filtered by the search.
@@ -264,6 +262,11 @@ class _DexBrowser extends ConsumerWidget {
           toolbarHeight: 64,
           title: phone ? const BrandLogo(size: 24) : Text(l10n.navDex),
           actions: [
+            IconButton(
+              tooltip: l10n.toolsTitle,
+              onPressed: () => context.push('/dex/reference'),
+              icon: const Icon(Icons.menu_book_outlined),
+            ),
             ?layoutToggle,
             const SizedBox(width: Space.s),
           ],
@@ -393,6 +396,9 @@ class _DexBrowser extends ConsumerWidget {
     final abilities = entities
         .where((e) => e.kind == EntityKind.ability)
         .toList();
+    final foundItems = entities
+        .where((e) => e.kind == EntityKind.item)
+        .toList();
     final showHeaders = entities.isNotEmpty;
 
     final pokemon = layout == DexLayout.grid
@@ -465,7 +471,7 @@ class _DexBrowser extends ConsumerWidget {
                 entityTile(
                   Icons.flash_on_outlined,
                   catalog.moves[MoveId(m.id)]?.name(lang) ?? m.id,
-                  () => context.push('/dex/move/${Uri.encodeComponent(m.id)}'),
+                  () => openMove(context, MoveId(m.id)),
                 ),
             ],
           ),
@@ -478,8 +484,20 @@ class _DexBrowser extends ConsumerWidget {
                 entityTile(
                   Icons.bolt,
                   catalog.abilities[AbilityId(a.id)]?.name(lang) ?? a.id,
-                  () =>
-                      context.push('/dex/ability/${Uri.encodeComponent(a.id)}'),
+                  () => openAbility(context, AbilityId(a.id)),
+                ),
+            ],
+          ),
+        ],
+        if (foundItems.isNotEmpty) ...[
+          SliverToBoxAdapter(child: header(l10n.lexiconItems)),
+          SliverList.list(
+            children: [
+              for (final i in foundItems)
+                entityTile(
+                  itemIcon(catalog.items[ItemId(i.id)]?.pocket),
+                  catalog.itemNames[ItemId(i.id)]?.call(lang) ?? i.id,
+                  () => openItem(context, ItemId(i.id)),
                 ),
             ],
           ),

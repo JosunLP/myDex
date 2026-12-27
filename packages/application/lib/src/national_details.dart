@@ -150,6 +150,50 @@ class NationalCatalogDetails implements CatalogDetails {
       inner.abilityDescriptions(ability);
 
   @override
+  List<GameDescription> itemDescriptions(ItemId item) =>
+      inner.itemDescriptions(item);
+
+  @override
+  List<ItemPrice> itemPrices(ItemId item) => inner.itemPrices(item);
+
+  @override
+  List<HeldItem> heldItemsOf(FormId form, GameVersionId version) {
+    if (!NationalDex.isNational(version)) {
+      return inner.heldItemsOf(form, version);
+    }
+    final newest = inner.newestHeldItemVersion(form);
+    return newest == null ? const [] : inner.heldItemsOf(form, newest);
+  }
+
+  @override
+  GameVersionId? newestHeldItemVersion(FormId form) =>
+      inner.newestHeldItemVersion(form);
+
+  @override
+  List<HeldItem> holdersOf(ItemId item, GameVersionId version) =>
+      inner.holdersOf(item, version);
+
+  @override
+  bool hasHeldItemData(GameVersionId version) =>
+      NationalDex.isNational(version) || inner.hasHeldItemData(version);
+
+  @override
+  List<(VersionGroupId, MoveId)> machineMoves(ItemId item) =>
+      inner.machineMoves(item);
+
+  @override
+  MoveMechanics? moveMechanics(MoveId move) => inner.moveMechanics(move);
+
+  @override
+  List<FormTrigger> formTriggers(FormId form) => inner.formTriggers(form);
+
+  @override
+  List<FormTrigger> formsOfItem(ItemId item) => inner.formsOfItem(item);
+
+  @override
+  List<DexEntry> formDexEntries(FormId form) => inner.formDexEntries(form);
+
+  @override
   List<EntityHit> searchEntities(String query, {int limit = 30}) =>
       inner.searchEntities(query, limit: limit);
 

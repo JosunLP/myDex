@@ -200,17 +200,19 @@ void main() {
     });
 
     test('missing data are gaps, not unavailability', () {
-      final gaps = catalog.forms.values.where(
-        (f) => f
-            .profileFor(const VersionGroupId('sword-shield'))
-            .availability
-            .isGap,
-      );
-      expect(gaps, isNotEmpty);
-      final coverage = details.coverage().firstWhere(
-        (c) => c.versionGroup.value == 'sword-shield',
-      );
-      expect(coverage.formsGaps, gaps.length);
+      // A game the catalog knows nothing about says nothing about a form.
+      expect(profile('pikachu', 'unknown-game').availability.isGap, isTrue);
+    });
+
+    test('no form is left unresearched in any game', () {
+      for (final c in details.coverage()) {
+        final gaps = [
+          for (final f in catalog.forms.values)
+            if (f.profileFor(c.versionGroup).availability.isGap) f.id.value,
+        ];
+        expect(gaps, isEmpty, reason: c.versionGroup.value);
+        expect(c.formsGaps, 0, reason: c.versionGroup.value);
+      }
     });
 
     DataAvailability at(String form, String group) =>
@@ -226,8 +228,17 @@ void main() {
         at('pikachu', 'sword-shield'),
         DataAvailability.confirmedAvailable,
       );
-      // Mythical Pokémon are partly missing from the data: they stay gaps.
-      expect(at('mew', 'legends-arceus').isGap, isTrue);
+    });
+
+    test('roster from game sprites where learnsets are incomplete', () {
+      expect(
+        at('mew', 'legends-arceus'),
+        DataAvailability.confirmedUnavailable,
+      );
+      expect(
+        at('mew', 'brilliant-diamond-shining-pearl'),
+        DataAvailability.confirmedAvailable,
+      );
     });
 
     test('roster by regional Dex (Champions)', () {
@@ -247,7 +258,10 @@ void main() {
         at('venusaur-gmax', 'scarlet-violet'),
         DataAvailability.confirmedUnavailable,
       );
-      expect(at('venusaur-gmax', 'sword-shield').isGap, isTrue);
+      expect(
+        at('venusaur-gmax', 'sword-shield'),
+        DataAvailability.confirmedAvailable,
+      );
     });
 
     test('game-exclusive forms', () {
@@ -353,6 +367,82 @@ void main() {
         isNull,
         reason: 'the games show none',
       );
+    });
+  });
+
+  group('Items, move mechanics and form triggers', () {
+    const leftovers = ItemId('leftovers');
+
+    test('item texts, prices and holders', () {
+      final texts = details.itemDescriptions(const ItemId('light-ball'));
+      expect(texts, isNotEmpty);
+      expect(texts.last.text.has('de'), isTrue);
+      final prices = details.itemPrices(const ItemId('poke-ball'));
+      expect(prices, isNotEmpty);
+      expect(prices.every((p) => (p.buy ?? 0) > 0), isTrue);
+      final order = [
+        for (final p in prices) catalog.versionGroups[p.versionGroup]!.order,
+      ];
+      expect(order, [...order]..sort());
+      expect(details.itemDescriptions(const ItemId('?')), isEmpty);
+      expect(
+        details
+            .holdersOf(leftovers, const GameVersionId('black'))
+            .map((h) => h.form.value),
+        contains('munchlax'),
+      );
+    });
+
+    test('held items: per game, newest game, gap without any data', () {
+      const pikachu = FormId('pikachu');
+      final held = details.heldItemsOf(pikachu, const GameVersionId('black'));
+      expect(held.map((h) => h.item.value), contains('light-ball'));
+      expect(held.every((h) => h.chance > 0 && h.chance <= 100), isTrue);
+      expect(details.newestHeldItemVersion(pikachu), isNotNull);
+      expect(details.hasHeldItemData(const GameVersionId('black')), isTrue);
+      expect(details.hasHeldItemData(const GameVersionId('scarlet')), isFalse);
+      expect(
+        NationalCatalogDetails(
+          details,
+          catalog,
+        ).heldItemsOf(pikachu, NationalDex.versionId),
+        isNotEmpty,
+      );
+    });
+
+    test('machines name their move per game', () {
+      final item = catalog.items.values.firstWhere(
+        (i) => details.machineMoves(i.id).isNotEmpty,
+      );
+      for (final (_, move) in details.machineMoves(item.id)) {
+        expect(catalog.moves, contains(move));
+      }
+    });
+
+    test('move mechanics', () {
+      final bolt = details.moveMechanics(const MoveId('thunderbolt'))!;
+      expect(bolt.target, 'selected-pokemon');
+      expect(bolt.flags, contains('protect'));
+      expect(bolt.effect!.ailment, 'paralysis');
+      expect(bolt.effect!.ailmentChance, 10);
+      expect(bolt.effect!.isPlain, isFalse);
+      expect(details.moveMechanics(const MoveId('?')), isNull);
+    });
+
+    test('Mega Stone and form refer to each other', () {
+      const mega = FormId('venusaur-mega');
+      final trigger = details.formTriggers(mega).single;
+      expect(trigger.kind, 'held-item');
+      expect(trigger.item, const ItemId('venusaurite'));
+      expect(
+        details.formsOfItem(trigger.item!).map((t) => t.form),
+        contains(mega),
+      );
+      expect(details.formTriggers(const FormId('venusaur')), isEmpty);
+    });
+
+    test('experience to level 100', () {
+      expect(catalog.species[const SpeciesId('pikachu')]!.experience, 1000000);
     });
   });
 

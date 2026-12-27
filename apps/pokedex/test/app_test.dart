@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -218,8 +218,14 @@ Future<_Harness> _pump(
   return h;
 }
 
+/// The game selector hides its tooltip from semantics; `find.byTooltip` does
+/// not know such tooltips of material_ui.
+final _gameSelector = find.byWidgetPredicate(
+  (w) => w is Tooltip && w.message == 'Spiel',
+);
+
 Future<void> _selectGame(WidgetTester tester, String name) async {
-  await tester.tap(find.byTooltip('Spiel').first);
+  await tester.tap(_gameSelector.first);
   await tester.pumpAndSettle();
   // The picker filters its games by the search text; newest games come
   // first, so for versions with the same name (e.g. Japanese editions) the
@@ -971,7 +977,7 @@ void main() {
     expect(find.textContaining('Datenstand:'), findsNothing);
 
     // Back to the International Pokédex via its card in the picker.
-    await tester.tap(find.byTooltip('Spiel').first);
+    await tester.tap(_gameSelector.first);
     await tester.pumpAndSettle();
     await tester.tap(
       find
@@ -1269,7 +1275,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester, const Size(500, 1400));
-    await tester.tap(find.byTooltip('Spiel').first);
+    await tester.tap(_gameSelector.first);
     await tester.pumpAndSettle();
     await tester.enterText(
       find.descendant(

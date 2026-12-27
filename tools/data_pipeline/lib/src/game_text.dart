@@ -108,6 +108,12 @@ String cleanGameText(
       .trim();
 }
 
+/// Dashes, "N/A" and texts with an unfilled variable are no descriptions.
+bool isEmptyGameText(String text) =>
+    text.contains('[VAR') ||
+    text == 'N/A' ||
+    RegExp(r'^[\s\-–—―ー－?？.…]*$').hasMatch(text);
+
 /// Texts that stand for "no description" in the games' files ("Dummy Data",
 /// "This move can't be used …"): the same text for at least [threshold]
 /// different entities. Real descriptions are shared by a handful at most.

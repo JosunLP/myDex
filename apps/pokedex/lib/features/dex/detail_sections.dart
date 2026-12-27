@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mydex_application/mydex_application.dart';
 import 'package:mydex_domain/mydex_domain.dart';
@@ -89,10 +89,12 @@ class DetailSection extends StatelessWidget {
 
 /// A form as a small tappable tile (evolution chain, other forms).
 class FormTile extends ConsumerWidget {
-  const FormTile({super.key, required this.form, required this.current});
+  const FormTile({super.key, required this.form, this.current});
 
   final PokemonForm form;
-  final FormId current;
+
+  /// The form whose page this is shown on, if any.
+  final FormId? current;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

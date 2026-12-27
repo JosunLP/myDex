@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:mydex_application/mydex_application.dart';
 import 'package:mydex_domain/mydex_domain.dart';
 
@@ -53,6 +54,11 @@ class ProfileSection extends ConsumerWidget {
           (l10n.profileCaptureRate, '$c / 255'),
         if (species.baseFriendship case final f?)
           (l10n.profileFriendship, '$f'),
+        if (species.experience case final e?)
+          (
+            l10n.profileExperience,
+            NumberFormat.decimalPattern(l10n.localeName).format(e),
+          ),
         if (form.evYield.isNotEmpty)
           (
             l10n.profileEvYield,

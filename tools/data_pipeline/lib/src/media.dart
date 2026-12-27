@@ -10,7 +10,7 @@ import 'artwork.dart';
 
 /// Pinned state of `PokeAPI/sprites` (files at a commit are immutable).
 const spritesRepository = 'https://github.com/PokeAPI/sprites';
-const spritesCommit = 'd8c2fb78563e28ad7b3abe938cf6e79998d04e90';
+const spritesCommit = 'd7b009d97244ac1454f6ef44ed808ad5b9f8edab';
 
 /// Sprite set of a game: directory in the source, versions, shiny yes/no.
 class SpriteSlot {

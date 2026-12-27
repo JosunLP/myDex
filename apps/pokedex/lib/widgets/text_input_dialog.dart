@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Simple input dialog. The controller lives as long as the dialog (including
 /// the closing animation).

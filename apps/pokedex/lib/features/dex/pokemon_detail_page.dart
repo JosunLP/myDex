@@ -1,9 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mydex_application/mydex_application.dart';
 import 'package:mydex_domain/mydex_domain.dart';
 
@@ -20,12 +19,15 @@ import '../../widgets/form_sprite.dart';
 import '../../widgets/game_context_selector.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/stat_bars.dart';
+import '../../widgets/stat_ranges.dart';
 import '../../widgets/type_badge.dart';
+import '../reference/compare_page.dart';
 import 'acquisition_section.dart';
 import 'detail_sections.dart';
 import 'dex_entry_section.dart';
 import 'dex_page.dart';
 import 'gallery_section.dart';
+import 'item_page.dart';
 import 'learnset_section.dart';
 import 'pokemon_speech.dart';
 import 'profile_section.dart';
@@ -156,7 +158,15 @@ class PokemonDetailView extends ConsumerWidget {
     final name = catalog.displayName(d.form).resolve(lang);
     final gameName = ctx.version.name(lang);
     final profile = d.profile;
-    final entries = ref.watch(catalogDetailsProvider).dexEntries(d.species.id);
+    final details = ref.watch(catalogDetailsProvider);
+    final entries = details.dexEntries(d.species.id);
+    final triggers = details.formTriggers(d.form.id);
+    final national = NationalDex.isNational(ctx.versionId);
+    final heldItems =
+        ctx.ruleset.hasHeldItems &&
+        profile.availability == DataAvailability.confirmedAvailable &&
+        // The International Pokédex only lists what is recorded.
+        (!national || details.newestHeldItemVersion(d.form.id) != null);
     final entry = dexEntryFor(entries, ctx.version, lang);
 
     var i = 0;
@@ -175,7 +185,16 @@ class PokemonDetailView extends ConsumerWidget {
           index: i++,
           title: l10n.sectionDexEntry,
           icon: Icons.menu_book_outlined,
-          child: DexEntrySection(entries: entries, entry: entry, form: d.form),
+          child: DexEntrySection(
+            entries: entries,
+            entry: entry,
+            form: d.form,
+            formEntry: dexEntryFor(
+              details.formDexEntries(d.form.id),
+              ctx.version,
+              lang,
+            ),
+          ),
         ),
       DetailSection(
         index: i++,
@@ -188,9 +207,22 @@ class PokemonDetailView extends ConsumerWidget {
           index: i++,
           title: l10n.sectionStats,
           icon: Icons.bar_chart_rounded,
-          child: StatBars(
-            stats: profile.baseStats!,
-            unifiedSpecial: ctx.ruleset.unifiedSpecial,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              StatBars(
+                stats: profile.baseStats!,
+                unifiedSpecial: ctx.ruleset.unifiedSpecial,
+              ),
+              if (StatRanges.supports(ctx.ruleset))
+                StatRanges(stats: profile.baseStats!, ruleset: ctx.ruleset),
+              const SizedBox(height: Space.s),
+              OutlinedButton.icon(
+                onPressed: () => startComparison(context, ref, d.form.id),
+                icon: const Icon(Icons.compare_arrows_rounded),
+                label: Text(l10n.compareWith),
+              ),
+            ],
           ),
         ),
       if (profile.types.isNotEmpty)
@@ -219,9 +251,7 @@ class PokemonDetailView extends ConsumerWidget {
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: Space.xs,
                         ),
-                        onTap: () => context.push(
-                          '/dex/ability/${Uri.encodeComponent(a.ability.id.value)}',
-                        ),
+                        onTap: () => openAbility(context, a.ability.id),
                         trailing: const Icon(Icons.chevron_right),
                         leading: Icon(
                           a.hidden ? Icons.visibility_off_outlined : Icons.bolt,
@@ -240,12 +270,27 @@ class PokemonDetailView extends ConsumerWidget {
             ? Text(l10n.noEvolution)
             : EvolutionChain(evolutions: d.evolutions, current: d.form.id),
       ),
+      if (triggers.isNotEmpty)
+        DetailSection(
+          index: i++,
+          title: l10n.sectionFormTrigger,
+          icon: Icons.auto_awesome_outlined,
+          child: FormTriggerSection(triggers: triggers),
+        ),
       if (d.otherForms.isNotEmpty)
         DetailSection(
           index: i++,
           title: l10n.sectionForms,
           icon: Icons.style_outlined,
           child: OtherForms(forms: d.otherForms, current: d.form.id),
+        ),
+      if (heldItems)
+        DetailSection(
+          index: i++,
+          title: l10n.sectionHeldItems,
+          subtitle: l10n.heldItemsHint,
+          icon: Icons.backpack_outlined,
+          child: HeldItemsSection(form: d.form.id),
         ),
       if (profile.availability != DataAvailability.confirmedUnavailable) ...[
         DetailSection(

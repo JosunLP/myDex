@@ -2,7 +2,7 @@
 /// the app. Changes bump [catalogSchemaVersion].
 library;
 
-const catalogSchemaVersion = 7;
+const catalogSchemaVersion = 8;
 
 /// Learn method codes in the `learnset` table.
 abstract final class LearnMethodCode {
@@ -29,13 +29,14 @@ const catalogSchemaSql = [
     rid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
     version_group INTEGER NOT NULL REFERENCES version_group(rid),
     base INTEGER)''',
-  // gender_rate: chance of being female in eighths, -1 = genderless.
+  // gender_rate: chance of being female in eighths, -1 = genderless;
+  // experience: points needed for level 100.
   '''CREATE TABLE species(
     rid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, national INTEGER NOT NULL,
     generation INTEGER NOT NULL, hatchable INTEGER NOT NULL,
     mythical INTEGER NOT NULL, legendary INTEGER NOT NULL,
     gender_rate INTEGER, capture_rate INTEGER, base_friendship INTEGER,
-    hatch_cycles INTEGER)''',
+    hatch_cycles INTEGER, experience INTEGER)''',
   '''CREATE TABLE egg_group(rid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE)''',
   '''CREATE TABLE species_egg_group(species INTEGER NOT NULL,
     egg_group INTEGER NOT NULL, PRIMARY KEY(species, egg_group)) WITHOUT ROWID''',
@@ -51,7 +52,18 @@ const catalogSchemaSql = [
     generation INTEGER NOT NULL)''',
   // pocket: bag pocket in the source; generations: bit mask (bit n = Gen n).
   '''CREATE TABLE item(rid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
-    pocket TEXT, generations INTEGER NOT NULL)''',
+    pocket TEXT, generations INTEGER NOT NULL, category TEXT)''',
+  // Prices in Pokémon Dollars; buy = NULL: not for sale.
+  '''CREATE TABLE item_price(item INTEGER NOT NULL, version_group INTEGER NOT NULL,
+    buy INTEGER, sell INTEGER, PRIMARY KEY(item, version_group)) WITHOUT ROWID''',
+  // Items wild Pokémon hold; chance in percent.
+  '''CREATE TABLE held_item(form INTEGER NOT NULL, version INTEGER NOT NULL,
+    item INTEGER NOT NULL, chance INTEGER NOT NULL,
+    PRIMARY KEY(form, version, item)) WITHOUT ROWID''',
+  '''CREATE INDEX held_item_item ON held_item(item, version)''',
+  // What turns a Pokémon into a form (Mega Stone, ability, move …).
+  '''CREATE TABLE form_trigger(form INTEGER NOT NULL, trigger TEXT NOT NULL,
+    item INTEGER, ability INTEGER, move INTEGER)''',
   '''CREATE TABLE nature(rid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
     increased TEXT, decreased TEXT)''',
   '''CREATE TABLE move(rid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
@@ -70,6 +82,7 @@ const catalogSchemaSql = [
     method INTEGER NOT NULL, min_level INTEGER NOT NULL, max_level INTEGER NOT NULL,
     chance INTEGER NOT NULL, conditions TEXT NOT NULL,
     PRIMARY KEY(form, version, area, method, conditions)) WITHOUT ROWID''',
+  '''CREATE INDEX encounter_place ON encounter(version, area)''',
   // Multilingual names of all entities.
   '''CREATE TABLE name(kind TEXT NOT NULL, ref INTEGER NOT NULL, lang TEXT NOT NULL,
     text TEXT NOT NULL, PRIMARY KEY(kind, ref, lang)) WITHOUT ROWID''',
@@ -85,10 +98,20 @@ const catalogSchemaSql = [
     type TEXT NOT NULL, damage_class TEXT NOT NULL, power INTEGER, accuracy INTEGER,
     pp INTEGER, priority INTEGER NOT NULL,
     PRIMARY KEY(move, version_group)) WITHOUT ROWID''',
+  // How a move works in the newest games. flags = NULL and effect columns =
+  // NULL: not in the source. Percentages; drain/healing negative = recoil.
+  '''CREATE TABLE move_mechanics(
+    move INTEGER PRIMARY KEY, target TEXT, flags TEXT, has_effect INTEGER NOT NULL,
+    min_hits INTEGER, max_hits INTEGER, min_turns INTEGER, max_turns INTEGER,
+    drain INTEGER NOT NULL, healing INTEGER NOT NULL, crit_stage INTEGER NOT NULL,
+    ailment TEXT, ailment_chance INTEGER NOT NULL, flinch_chance INTEGER NOT NULL,
+    stat_chance INTEGER NOT NULL, stat_changes TEXT NOT NULL)''',
   '''CREATE TABLE learnset(
     form INTEGER NOT NULL, version_group INTEGER NOT NULL, method INTEGER NOT NULL,
     move INTEGER NOT NULL, level INTEGER NOT NULL, method_key TEXT,
     PRIMARY KEY(form, version_group, method, move, level)) WITHOUT ROWID''',
+  // "Who learns this move" without scanning every learnset.
+  '''CREATE INDEX learnset_move ON learnset(move, version_group)''',
   '''CREATE TABLE machine(version_group INTEGER NOT NULL, move INTEGER NOT NULL,
     item INTEGER NOT NULL, PRIMARY KEY(version_group, move, item)) WITHOUT ROWID''',
   '''CREATE TABLE evolution(
@@ -114,6 +137,10 @@ const catalogSchemaSql = [
   '''CREATE TABLE dex_entry(species INTEGER NOT NULL, version INTEGER NOT NULL,
     lang TEXT NOT NULL, text INTEGER NOT NULL,
     PRIMARY KEY(species, version, lang)) WITHOUT ROWID''',
+  // Entries of alternate forms with a text of their own.
+  '''CREATE TABLE form_dex_entry(form INTEGER NOT NULL, version INTEGER NOT NULL,
+    lang TEXT NOT NULL, text INTEGER NOT NULL,
+    PRIMARY KEY(form, version, lang)) WITHOUT ROWID''',
   '''CREATE TABLE description(kind TEXT NOT NULL, ref INTEGER NOT NULL,
     version_group INTEGER NOT NULL, lang TEXT NOT NULL, text INTEGER NOT NULL,
     PRIMARY KEY(kind, ref, version_group, lang)) WITHOUT ROWID''',

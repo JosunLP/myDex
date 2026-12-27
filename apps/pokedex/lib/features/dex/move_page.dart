@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mydex_application/mydex_application.dart';
 import 'package:mydex_domain/mydex_domain.dart';
@@ -13,6 +13,7 @@ import '../../widgets/motion.dart';
 import '../../widgets/type_badge.dart';
 import 'detail_sections.dart';
 import 'dex_entry_section.dart';
+import 'move_mechanics_section.dart';
 
 /// A move in the selected game, its history and who learns it.
 class MovePage extends ConsumerWidget {
@@ -54,6 +55,7 @@ class MovePage extends ConsumerWidget {
     final description = profile == null
         ? null
         : gameDescription(ref, details.moveDescriptions(moveId), lang);
+    final mechanics = national ? details.moveMechanics(moveId) : null;
     String num(int? v) => v?.toString() ?? l10n.valueNone;
     final tint = profile == null ? scheme.primary : typeColor(profile.type);
 
@@ -130,6 +132,13 @@ class MovePage extends ConsumerWidget {
                       title: l10n.sectionDescription,
                       icon: Icons.menu_book_outlined,
                       child: description,
+                    ),
+                  if (mechanics != null)
+                    DetailSection(
+                      index: 1,
+                      title: l10n.sectionMechanics,
+                      icon: Icons.tune_rounded,
+                      child: MoveMechanicsSection(mechanics: mechanics),
                     ),
                   if (history.length > 1)
                     DetailSection(
