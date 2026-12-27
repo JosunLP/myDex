@@ -29,6 +29,40 @@ void main() {
     });
   });
 
+  group('Rosters and coverage', () {
+    test('every sprite roster lists forms once and in order', () {
+      final rosters = readSpriteRosters(
+        File('../../data/source_manifests/sprite_rosters.json'),
+      );
+      expect(rosters, isNotEmpty);
+      for (final forms in rosters.values) {
+        expect(forms.length, greaterThan(150));
+        expect(forms.toList(), [...forms]..sort());
+      }
+    });
+
+    test('texts without content are no descriptions', () {
+      for (final text in ['', '-', '？？？', '…', 'N/A', 'Has [VAR 0101]']) {
+        expect(isEmptyGameText(text), isTrue, reason: text);
+      }
+      expect(isEmptyGameText('Restores 20 HP.'), isFalse);
+    });
+
+    test('the handbook numbers belong to the committed catalog', () {
+      Map<String, Object?> read(String path) =>
+          jsonDecode(File(path).readAsStringSync()) as Map<String, Object?>;
+      final coverage = read('../../website/.vitepress/data/coverage.json');
+      final manifest = read(
+        '../../apps/pokedex/assets/catalog/catalog.manifest.json',
+      );
+      expect(coverage['revision'], manifest['revision']);
+      final groups = coverage['groups']! as List;
+      expect(groups.length, greaterThan(30));
+      // Every game knows for every form whether it exists there.
+      expect(groups.every((g) => (g as Map)['gaps'] == 0), isTrue);
+    });
+  });
+
   group('In-game texts', () {
     test('line breaks, page breaks and soft hyphens are layout', () {
       expect(

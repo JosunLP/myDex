@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -8,6 +8,7 @@ import '../../app/theme.dart';
 import '../../app/version.dart';
 import '../../brand/brand_mark.dart';
 import '../../widgets/dex_decor.dart';
+import '../../widgets/icon_badge.dart';
 import '../../widgets/motion.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../app/sync_controller.dart';
@@ -85,9 +86,10 @@ class MorePage extends ConsumerWidget {
       IconData icon,
       String title,
       String? subtitle,
-      VoidCallback onTap,
-    ) => ListTile(
-      leading: _IconBadge(icon),
+      VoidCallback onTap, {
+      required Color color,
+    }) => ListTile(
+      leading: IconBadge(icon, color: color),
       title: Text(title),
       subtitle: subtitle == null ? null : Text(subtitle),
       trailing: const Icon(Icons.chevron_right),
@@ -147,6 +149,15 @@ class MorePage extends ConsumerWidget {
                         ),
                       ),
                     ),
+                    group(l10n.toolsTitle, [
+                      link(
+                        Icons.menu_book_outlined,
+                        l10n.toolsTitle,
+                        l10n.toolsSubtitle,
+                        () => context.go('/dex/reference'),
+                        color: BadgeColors.violet,
+                      ),
+                    ]),
                     group(l10n.settingsTheme, [
                       Padding(
                         padding: const EdgeInsets.symmetric(
@@ -178,7 +189,10 @@ class MorePage extends ConsumerWidget {
                         ),
                       ),
                       SwitchListTile(
-                        secondary: const _IconBadge(Icons.animation),
+                        secondary: const IconBadge(
+                          Icons.animation,
+                          color: BadgeColors.violet,
+                        ),
                         title: Text(l10n.reduceMotion),
                         subtitle: Text(l10n.reduceMotionHint),
                         value: settings.reduceMotion,
@@ -213,6 +227,7 @@ class MorePage extends ConsumerWidget {
                               ? l10n.overlayOn
                               : l10n.overlaySubtitle,
                           () => context.go('/more/overlay'),
+                          color: BadgeColors.teal,
                         ),
                       ]),
                     group(l10n.aboutData, [
@@ -221,15 +236,20 @@ class MorePage extends ConsumerWidget {
                         l10n.helpTitle,
                         l10n.helpSubtitle,
                         () => context.go('/more/help'),
+                        color: BadgeColors.blue,
                       ),
                       link(
                         Icons.offline_pin_outlined,
                         l10n.dataSources,
                         l10n.aboutCatalog(catalog.revision),
                         () => context.go('/more/data'),
+                        color: BadgeColors.green,
                       ),
                       ListTile(
-                        leading: const _IconBadge(Icons.description_outlined),
+                        leading: const IconBadge(
+                          Icons.description_outlined,
+                          color: BadgeColors.grey,
+                        ),
                         title: Text(
                           MaterialLocalizations.of(
                             context,
@@ -267,27 +287,6 @@ class MorePage extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Icon on a small tinted square (settings rows).
-class _IconBadge extends StatelessWidget {
-  const _IconBadge(this.icon);
-
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(Radii.s),
-      ),
-      child: Icon(icon, size: 20, color: scheme.onSecondaryContainer),
     );
   }
 }
@@ -345,8 +344,9 @@ class _SyncTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final status = ref.watch(syncProvider);
     return ListTile(
-      leading: _IconBadge(
+      leading: IconBadge(
         status.connected ? Icons.cloud_sync_outlined : Icons.cloud_off_outlined,
+        color: BadgeColors.orange,
       ),
       title: Text(l10n.syncTitle),
       subtitle: Text(

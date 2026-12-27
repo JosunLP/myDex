@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mydex_application/mydex_application.dart';
 import 'package:mydex_domain/mydex_domain.dart';
@@ -51,6 +51,7 @@ class DexEntrySection extends ConsumerWidget {
     required this.entries,
     required this.entry,
     required this.form,
+    this.formEntry,
   });
 
   /// All entries of the species, chronologically.
@@ -59,6 +60,9 @@ class DexEntrySection extends ConsumerWidget {
   /// The one for the selected game ([dexEntryFor]).
   final DexEntry entry;
   final PokemonForm form;
+
+  /// Entry of the alternate form itself, if there is one.
+  final DexEntry? formEntry;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -96,6 +100,15 @@ class DexEntrySection extends ConsumerWidget {
           const SizedBox(height: Space.s),
           Text(l10n.dexEntryForms, style: hint),
         ],
+        if (formEntry case final own?) ...[
+          const SizedBox(height: Space.l),
+          Text(l10n.formDexEntry, style: textTheme.titleSmall),
+          const SizedBox(height: Space.xs),
+          GameTextView(
+            text: own.text.resolve(lang),
+            source: names[own.version] ?? own.version.value,
+          ),
+        ],
         if (all.length > 1)
           ExpansionTile(
             key: const PageStorageKey('dex-entries'),
@@ -123,7 +136,7 @@ class DexEntrySection extends ConsumerWidget {
   }
 }
 
-/// In-game description of a move or ability in the selected game; `null`
+/// In-game description of a move, ability or item in the selected game; `null`
 /// without any description.
 Widget? gameDescription(
   WidgetRef ref,

@@ -1,6 +1,8 @@
 # Backup and restore
 
-<Status kind="offline" /> A backup is a single file that you keep wherever you like.
+<Status kind="offline" />
+
+A backup is a single file that you keep wherever you like.
 
 ## Export
 

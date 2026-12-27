@@ -23,6 +23,7 @@ class Species {
     this.captureRate,
     this.baseFriendship,
     this.hatchCycles,
+    this.experience,
     this.eggGroups = const [],
   });
 
@@ -67,6 +68,9 @@ class Species {
 
   /// Egg cycles until hatching.
   final int? hatchCycles;
+
+  /// Experience points needed for level 100.
+  final int? experience;
   final List<LocalizedText> eggGroups;
 }
 
@@ -185,4 +189,19 @@ class PokemonForm {
   /// A missing profile is a data gap – not "unavailable".
   FormGameProfile profileFor(VersionGroupId group) =>
       profiles[group] ?? FormGameProfile.notResearched;
+}
+
+/// What turns a Pokémon into a form, e.g. a held Mega Stone.
+@immutable
+class FormTrigger {
+  const FormTrigger(this.form, this.kind, {this.item, this.ability, this.move});
+
+  final FormId form;
+
+  /// Source key: `held-item`, `consumed-item`, `key-item`, `ability`,
+  /// `gigantamax-factor` or `move`.
+  final String kind;
+  final ItemId? item;
+  final AbilityId? ability;
+  final MoveId? move;
 }

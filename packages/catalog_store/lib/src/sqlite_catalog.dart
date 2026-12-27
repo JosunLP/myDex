@@ -131,6 +131,7 @@ class _SnapshotLoader {
           captureRate: r['capture_rate'] as int?,
           baseFriendship: r['base_friendship'] as int?,
           hatchCycles: r['hatch_cycles'] as int?,
+          experience: r['experience'] as int?,
           eggGroups: eggGroups[r['rid'] as int] ?? const [],
         ),
     ];
@@ -155,12 +156,13 @@ class _SnapshotLoader {
 
     final items = {
       for (final r in db.select(
-        'SELECT rid, id, pocket, generations FROM item',
+        'SELECT rid, id, pocket, category, generations FROM item',
       ))
         ItemId(r['id'] as String): ItemInfo(
           id: ItemId(r['id'] as String),
           name: _name('item', r['rid'] as int),
           pocket: r['pocket'] as String?,
+          category: r['category'] as String?,
           generations: {
             for (var g = 1; g < 31; g++)
               if (((r['generations'] as int) >> g) & 1 == 1) g,
@@ -461,10 +463,27 @@ class SqliteCatalogDetails implements CatalogDetails {
   final _areaId = <int, String>{};
   final _methodId = <int, String>{};
 
+  /// Expansions run in their base game, and the source lists the learnsets
+  /// of both under the base game (ADR 0008): expansion → base game.
+  late final Map<int, int> _learnsetBase = {
+    for (final r in _db.select(
+      '''SELECT DISTINCT v.version_group AS g, b.version_group AS base
+         FROM version v JOIN version b ON b.rid = v.base
+         WHERE NOT EXISTS (
+           SELECT 1 FROM learnset l WHERE l.version_group = v.version_group)''',
+    ))
+      r['g'] as int: r['base'] as int,
+  };
+
+  int? _learnsetGroup(VersionGroupId group) {
+    final g = _groupRid[group.value];
+    return _learnsetBase[g] ?? g;
+  }
+
   @override
   List<LearnsetEntry> learnset(FormId form, VersionGroupId group) {
     final f = _formRid[form.value];
-    final g = _groupRid[group.value];
+    final g = _learnsetGroup(group);
     if (f == null || g == null) return const [];
     final rows = _db.select(
       '''
@@ -541,7 +560,7 @@ class SqliteCatalogDetails implements CatalogDetails {
   @override
   List<MoveLearner> learnersOf(MoveId move, VersionGroupId group) {
     final m = _moveRid[move.value];
-    final g = _groupRid[group.value];
+    final g = _learnsetGroup(group);
     if (m == null || g == null) return const [];
     final byForm = <int, Set<LearnMethod>>{};
     for (final r in _db.select(
@@ -707,16 +726,27 @@ class SqliteCatalogDetails implements CatalogDetails {
   }
 
   @override
-  List<DexEntry> dexEntries(SpeciesId species) {
+  List<DexEntry> dexEntries(SpeciesId species) => _dexEntries(
+    'dex_entry d WHERE d.species = (SELECT rid FROM species WHERE id = ?)',
+    species.value,
+  );
+
+  @override
+  List<DexEntry> formDexEntries(FormId form) => _dexEntries(
+    'form_dex_entry d WHERE d.form = (SELECT rid FROM form WHERE id = ?)',
+    form.value,
+  );
+
+  /// [from] names the table as `d` and restricts it by one ID.
+  List<DexEntry> _dexEntries(String from, String id) {
     final byVersion = <int, Map<String, String>>{};
     for (final r in _db.select(
-      '''SELECT d.version, d.lang, x.text FROM dex_entry d
-         JOIN game_text x ON x.rid = d.text
-         JOIN version v ON v.rid = d.version
+      '''SELECT e.version, e.lang, x.text FROM (SELECT d.* FROM $from) e
+         JOIN game_text x ON x.rid = e.text
+         JOIN version v ON v.rid = e.version
          JOIN version_group g ON g.rid = v.version_group
-         WHERE d.species = (SELECT rid FROM species WHERE id = ?)
          ORDER BY g.sort, v.rid''',
-      [species.value],
+      [id],
     )) {
       byVersion.putIfAbsent(
         r['version'] as int,
@@ -736,6 +766,10 @@ class SqliteCatalogDetails implements CatalogDetails {
   @override
   List<GameDescription> abilityDescriptions(AbilityId ability) =>
       _descriptions('ability', ability.value);
+
+  @override
+  List<GameDescription> itemDescriptions(ItemId item) =>
+      _descriptions('item', item.value);
 
   /// [kind] is also the name of the entity's table.
   List<GameDescription> _descriptions(String kind, String id) {
@@ -758,6 +792,157 @@ class SqliteCatalogDetails implements CatalogDetails {
         GameDescription(VersionGroupId(_groupId[key]!), LocalizedText(value)),
     ];
   }
+
+  @override
+  List<ItemPrice> itemPrices(ItemId item) => [
+    for (final r in _db.select(
+      '''SELECT p.version_group, p.buy, p.sell FROM item_price p
+         JOIN version_group g ON g.rid = p.version_group
+         WHERE p.item = (SELECT rid FROM item WHERE id = ?) ORDER BY g.sort''',
+      [item.value],
+    ))
+      ItemPrice(
+        VersionGroupId(_groupId[r['version_group'] as int]!),
+        buy: r['buy'] as int?,
+        sell: r['sell'] as int?,
+      ),
+  ];
+
+  static HeldItem _heldItem(Row r) => HeldItem(
+    form: FormId(r['form'] as String),
+    item: ItemId(r['item'] as String),
+    chance: r['chance'] as int,
+  );
+
+  @override
+  List<HeldItem> heldItemsOf(FormId form, GameVersionId version) => [
+    for (final r in _db.select(
+      '''SELECT ? AS form, i.id AS item, h.chance FROM held_item h
+         JOIN item i ON i.rid = h.item WHERE h.form = ? AND h.version = ?
+         ORDER BY h.chance DESC, i.id''',
+      [form.value, _formRid[form.value], _versionRid[version.value]],
+    ))
+      _heldItem(r),
+  ];
+
+  @override
+  GameVersionId? newestHeldItemVersion(FormId form) {
+    final rows = _db.select(
+      '''SELECT h.version FROM held_item h
+         JOIN version v ON v.rid = h.version
+         JOIN version_group g ON g.rid = v.version_group
+         WHERE h.form = ? ORDER BY g.sort DESC, v.rid LIMIT 1''',
+      [_formRid[form.value]],
+    );
+    return rows.isEmpty
+        ? null
+        : GameVersionId(_versionId[rows.first['version'] as int]!);
+  }
+
+  @override
+  List<HeldItem> holdersOf(ItemId item, GameVersionId version) {
+    final national = NationalDex.isNational(version);
+    return [
+      for (final r in _db.select(
+        '''SELECT f.id AS form, i.id AS item, max(h.chance) AS chance
+           FROM item i JOIN held_item h ON h.item = i.rid
+           JOIN form f ON f.rid = h.form
+           WHERE i.id = ? ${national ? '' : 'AND h.version = ?'}
+           GROUP BY f.rid ORDER BY chance DESC, f.sort''',
+        [item.value, if (!national) _versionRid[version.value]],
+      ))
+        _heldItem(r),
+    ];
+  }
+
+  late final Set<int> _heldItemVersions = {
+    for (final r in _db.select('SELECT DISTINCT version FROM held_item'))
+      r['version'] as int,
+  };
+
+  @override
+  bool hasHeldItemData(GameVersionId version) =>
+      _heldItemVersions.contains(_versionRid[version.value]);
+
+  @override
+  List<(VersionGroupId, MoveId)> machineMoves(ItemId item) => [
+    for (final r in _db.select(
+      '''SELECT g.id AS gid, m.id AS move FROM machine mc
+         JOIN version_group g ON g.rid = mc.version_group
+         JOIN move m ON m.rid = mc.move
+         WHERE mc.item = (SELECT rid FROM item WHERE id = ?)
+         ORDER BY g.sort''',
+      [item.value],
+    ))
+      (VersionGroupId(r['gid'] as String), MoveId(r['move'] as String)),
+  ];
+
+  @override
+  MoveMechanics? moveMechanics(MoveId move) {
+    final rows = _db.select('SELECT * FROM move_mechanics WHERE move = ?', [
+      _moveRid[move.value],
+    ]);
+    if (rows.isEmpty) return null;
+    final r = rows.first;
+    List<String> list(String text) => text.isEmpty ? const [] : text.split(',');
+    return MoveMechanics(
+      target: r['target'] as String?,
+      flags: switch (r['flags']) {
+        final String flags => list(flags),
+        _ => null,
+      },
+      effect: r['has_effect'] != 1
+          ? null
+          : MoveEffect(
+              minHits: r['min_hits'] as int?,
+              maxHits: r['max_hits'] as int?,
+              minTurns: r['min_turns'] as int?,
+              maxTurns: r['max_turns'] as int?,
+              drain: r['drain'] as int,
+              healing: r['healing'] as int,
+              critStage: r['crit_stage'] as int,
+              ailment: r['ailment'] as String?,
+              ailmentChance: r['ailment_chance'] as int,
+              flinchChance: r['flinch_chance'] as int,
+              statChance: r['stat_chance'] as int,
+              statChanges: [
+                for (final change in list(r['stat_changes'] as String))
+                  if (change.split(':') case [final stat, final stages])
+                    (stat, int.parse(stages)),
+              ],
+            ),
+    );
+  }
+
+  @override
+  List<FormTrigger> formTriggers(FormId form) =>
+      _triggers('f.id = ?', form.value);
+
+  @override
+  List<FormTrigger> formsOfItem(ItemId item) =>
+      _triggers('i.id = ?', item.value);
+
+  List<FormTrigger> _triggers(String where, String id) => [
+    for (final r in _db.select(
+      '''SELECT f.id AS form, t.trigger, i.id AS item, a.id AS ability,
+           m.id AS move
+         FROM form_trigger t JOIN form f ON f.rid = t.form
+         LEFT JOIN item i ON i.rid = t.item
+         LEFT JOIN ability a ON a.rid = t.ability
+         LEFT JOIN move m ON m.rid = t.move
+         WHERE $where ORDER BY f.sort''',
+      [id],
+    ))
+      FormTrigger(
+        FormId(r['form'] as String),
+        r['trigger'] as String,
+        item: r['item'] == null ? null : ItemId(r['item'] as String),
+        ability: r['ability'] == null
+            ? null
+            : AbilityId(r['ability'] as String),
+        move: r['move'] == null ? null : MoveId(r['move'] as String),
+      ),
+  ];
 
   @override
   List<EntityHit> searchEntities(String query, {int limit = 30}) {
@@ -788,16 +973,25 @@ class SqliteCatalogDetails implements CatalogDetails {
 
   @override
   List<CoverageRow> coverage() => [
-    for (final r in _db.select('''SELECT c.*, g.id AS gid FROM coverage c
-         JOIN version_group g ON g.rid = c.version_group ORDER BY g.sort'''))
+    // Expansions count the learnsets and texts of their base game: that is
+    // what their pages show.
+    for (final r in _db.select('''SELECT c.*, g.id AS gid,
+           max(c.learnset_entries, coalesce(b.learnset_entries, 0)) AS moves,
+           max(c.dex_texts, coalesce(b.dex_texts, 0)) AS texts
+         FROM coverage c JOIN version_group g ON g.rid = c.version_group
+         LEFT JOIN (
+           SELECT DISTINCT v.version_group AS g, x.version_group AS base
+           FROM version v JOIN version x ON x.rid = v.base) e ON e.g = g.rid
+         LEFT JOIN coverage b ON b.version_group = e.base
+         ORDER BY g.sort'''))
       CoverageRow(
         versionGroup: VersionGroupId(r['gid'] as String),
         formsConfirmed: r['forms_confirmed'] as int,
         formsUnavailable: r['forms_unavailable'] as int,
         formsGaps: r['forms_gaps'] as int,
-        learnsetEntries: r['learnset_entries'] as int,
+        learnsetEntries: r['moves'] as int,
         encounterEntries: r['encounter_entries'] as int,
-        dexTexts: r['dex_texts'] as int,
+        dexTexts: r['texts'] as int,
       ),
   ];
 

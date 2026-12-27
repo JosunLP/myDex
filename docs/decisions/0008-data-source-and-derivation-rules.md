@@ -25,7 +25,11 @@ build. The pipeline is deterministic: same source snapshot → byte-identical pa
    (`pokedex_version_groups`, `pokemon_dex_numbers`) and only one of its forms is a candidate
    (not a battle form, not introduced later) → that form is **confirmed available**. With several
    forms (e.g. Growlithe and Hisuian Growlithe) it stays a gap.
-5. **Closed roster:**
+5. **Sprite roster:** `data/source_manifests/sprite_rosters.json` lists the forms in the sprite sets
+   extracted from a game (pinned commit of the sprites repository). A listed form is **confirmed
+   available**, any other form **confirmed unavailable**. This settles mythical Pokémon and species
+   with several forms, which the rules below leave open. Learnsets and encounters go first.
+6. **Closed roster:**
    - Let's Go, Sword/Shield, Brilliant Diamond/Shining Pearl, Legends: Arceus and
      Scarlet/Violet: the learnset data was extracted from the game and contains every species in
      the game, including those only obtainable via HOME (verified: 80 species in Sword/Shield, 337
@@ -34,16 +38,24 @@ build. The pipeline is deterministic: same source snapshot → byte-identical pa
    - A species without data and not in the Pokédex → all its forms **confirmed unavailable**.
      **Exception:** mythical Pokémon, which are partly missing from the data (e.g. Darkrai in
      Brilliant Diamond/Shining Pearl); they stay gaps.
-6. **Game mechanics:** Mega and Primal forms only in rulesets with Mega Evolution (Gen 6/7,
+7. **Game mechanics:** Mega and Primal forms only in rulesets with Mega Evolution (Gen 6/7,
    Let's Go, Champions, Legends: Z-A); Gigantamax only in Sword/Shield (with expansions). Battle
    forms of a species that is not in the game are not in the game either.
-7. **Game-exclusive forms:** Cosplay Pikachu only in Omega Ruby/Alpha Sapphire, Partner Pikachu
-   and Eevee only in Let's Go, Totem forms only in Sun/Moon and Ultra Sun/Ultra Moon.
-8. Otherwise → **not yet researched** (data gap). Missing data is never presented as “not in
+8. **Game-exclusive forms:** Cosplay Pikachu only in Omega Ruby/Alpha Sapphire, Partner Pikachu
+   and Eevee only in Let's Go, Totem forms only in Sun/Moon and Ultra Sun/Ultra Moon. Deoxys
+   (Speed Forme) is absent from FireRed/LeafGreen, Colosseum and XD.
+9. Otherwise → **not yet researched** (data gap). Missing data is never presented as “not in
    the game”.
 
-Rules 3–7 have a rules version (`catalogRules` in the pipeline); it is part of the revision and
+With rules version 4 no form is left unresearched in any game.
+
+Rules 3–8 have a rules version (`catalogRules` in the pipeline); it is part of the revision and
 the sequence number so that installed apps pick up a re-derived catalog.
+
+## Expansions
+The source lists the learnsets of an expansion under its base game. The catalog store therefore
+answers questions about learnsets of an expansion with those of the base game, and the coverage
+counts them there. Locations and machines are the expansion's own where the source has them.
 
 ## Regional Pokédexes
 - Stored per version group with their numbers and shown as the Dex of a game (ADR 0017).
@@ -97,6 +109,10 @@ the sequence number so that installed apps pick up a re-derived catalog.
   variants, the Torque moves and the newest abilities have no German description.
 - The source has no encounter data for, among others, Brilliant Diamond/Shining Pearl, Legends:
   Arceus, Scarlet/Violet (including DLC), Legends: Z-A, Mega Dimension and Champions.
+- **Pokémon Pokopia** is not in the source (checked at commit `acf7a9d` and in its open pull
+  requests on 2026-12-27) and therefore not a selectable game.
+- Held items exist in the source only for Gen 3–7 without Let's Go, prices only for 24 items
+  (ADR 0023).
 - Concrete event distributions (periods, codes) and transfers between generations are not
   included.
 - Many method and condition names exist in the source only in English; the app then shows the

@@ -51,6 +51,17 @@ ln -s /Applications "$stage/Applications"
 
 dmg="$out/mydex-$version-macos-$arch_name$suffix.dmg"
 rm -f "$dmg"
-hdiutil create -volname "myDex $version" -srcfolder "$stage" -fs HFS+ \
-  -format UDZO -imagekey zlib-level=9 -ov "$dmg" >/dev/null
+# hdiutil mounts a temporary image; system services that scan the new volume
+# (Spotlight, XProtect) can hold it when hdiutil wants to eject it. Only this
+# "Resource busy" is worth another try, every other error is final.
+for attempt in 1 2 3 4 5; do
+  if log="$(hdiutil create -volname "myDex $version" -srcfolder "$stage" \
+    -fs HFS+ -format UDZO -imagekey zlib-level=9 -ov "$dmg" 2>&1)"; then
+    break
+  fi
+  echo "$log" >&2
+  if [[ "$log" != *"Resource busy"* || $attempt == 5 ]]; then exit 1; fi
+  echo "volume busy, attempt $attempt of 5 – trying again" >&2
+  sleep $((attempt * 5))
+done
 echo "$dmg"

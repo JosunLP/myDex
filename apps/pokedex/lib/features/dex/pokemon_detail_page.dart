@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -21,14 +21,17 @@ import '../../widgets/game_context_selector.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/stat_bars.dart';
 import '../../widgets/type_badge.dart';
+import '../reference/compare_page.dart';
 import 'acquisition_section.dart';
 import 'detail_sections.dart';
 import 'dex_entry_section.dart';
 import 'dex_page.dart';
 import 'gallery_section.dart';
+import 'item_page.dart';
 import 'learnset_section.dart';
 import 'pokemon_speech.dart';
 import 'profile_section.dart';
+import 'team_tab.dart';
 
 /// Standalone detail page for narrow windows. Swipe sideways to browse the
 /// current Dex results.
@@ -50,7 +53,11 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
   }();
   late int _index = _ids.indexOf(widget.formId);
   late final _pages = PageController(initialPage: _index);
-  bool _scrolled = false;
+
+  /// Pages scrolled past their header. Each keeps its scroll position, so
+  /// after swiping back the app bar must still match it.
+  final _scrolledPages = <int>{};
+  bool get _scrolled => _scrolledPages.contains(_index);
 
   @override
   void dispose() {
@@ -76,10 +83,14 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
     return true;
   }
 
-  bool _onScroll(ScrollNotification n) {
-    if (n.metrics.axis != Axis.vertical) return false;
-    final scrolled = n.metrics.pixels > 220;
-    if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
+  bool _onScroll(int page, ScrollMetrics metrics) {
+    if (metrics.axis != Axis.vertical) return false;
+    final scrolled = metrics.pixels > 220;
+    if (scrolled != _scrolledPages.contains(page)) {
+      setState(
+        () => scrolled ? _scrolledPages.add(page) : _scrolledPages.remove(page),
+      );
+    }
     return false;
   }
 
@@ -87,49 +98,213 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
   Widget build(BuildContext context) {
     final catalog = ref.watch(readyCatalogProvider);
     final lang = dataLanguageOf(context, ref);
-    final scheme = Theme.of(context).colorScheme;
     final form = catalog.forms[_ids[_index]];
-    final title = form == null ? '' : catalog.displayName(form)(lang);
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: _scrolled
-            ? scheme.surfaceContainer
-            : Colors.transparent,
-        title: AnimatedOpacity(
-          opacity: _scrolled ? 1 : 0,
-          duration: Motion.of(context, Motion.short),
-          child: Text(title, overflow: TextOverflow.ellipsis),
-        ),
-        actions: const [
-          Flexible(child: GameContextSelector()),
-          SizedBox(width: Space.s),
-        ],
-      ),
-      body: NotificationListener<ScrollNotification>(
-        onNotification: _onScroll,
-        child: DetailPager(
-          show: _show,
-          child: PageView.builder(
-            controller: _pages,
-            itemCount: _ids.length,
-            onPageChanged: (i) {
-              HapticFeedback.selectionClick();
-              setState(() {
-                _index = i;
-                _scrolled = false;
-              });
-            },
-            itemBuilder: (context, i) =>
-                PokemonDetailView(formId: _ids[i], standalone: true),
-          ),
-        ),
+    final next = _index + 1 < _ids.length
+        ? catalog.forms[_ids[_index + 1]]
+        : null;
+    return TintedTheme(
+      tint: _tintOf(ref, _ids[_index], Theme.of(context).colorScheme),
+      child: Builder(
+        builder: (context) {
+          final scheme = Theme.of(context).colorScheme;
+          final textTheme = Theme.of(context).textTheme;
+          return Scaffold(
+            extendBodyBehindAppBar: true,
+            appBar: AppBar(
+              backgroundColor: _scrolled
+                  ? scheme.primaryContainer
+                  : Colors.transparent,
+              title: AnimatedOpacity(
+                opacity: _scrolled ? 1 : 0,
+                duration: Motion.of(context, Motion.short),
+                child: form == null
+                    ? null
+                    : Row(
+                        children: [
+                          FormArtwork(form.id, size: 40),
+                          const SizedBox(width: Space.s),
+                          Flexible(
+                            child: Text(
+                              catalog.displayName(form)(lang),
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.titleLarge?.copyWith(
+                                color: scheme.onPrimaryContainer,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+              actions: [
+                Flexible(child: GameContextSelector(compact: _scrolled)),
+                const SizedBox(width: Space.s),
+              ],
+            ),
+            floatingActionButton: next == null
+                ? null
+                : _NextPill(
+                    form: next,
+                    compact: _scrolled,
+                    onTap: () => _show(next.id),
+                  ),
+            body: DetailPager(
+              show: _show,
+              child: PageView.builder(
+                controller: _pages,
+                itemCount: _ids.length,
+                onPageChanged: (i) {
+                  HapticFeedback.selectionClick();
+                  setState(() => _index = i);
+                },
+                // Restoring a position sends no scroll notification, only
+                // new metrics.
+                itemBuilder: (context, i) =>
+                    NotificationListener<ScrollMetricsNotification>(
+                      onNotification: (n) => _onScroll(i, n.metrics),
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: (n) => _onScroll(i, n.metrics),
+                        child: PokemonDetailView(
+                          formId: _ids[i],
+                          standalone: true,
+                        ),
+                      ),
+                    ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 }
 
-/// Detail content, exclusively with data of the selected game context.
+/// Colour of a form in the selected game.
+Color _tintOf(WidgetRef ref, FormId id, ColorScheme scheme) {
+  final catalog = ref.watch(readyCatalogProvider);
+  final form = catalog.forms[id];
+  if (form == null) return scheme.primary;
+  final group = ref.watch(gameContextProvider).versionGroupId;
+  return pokemonTint(ref, id, catalog.profileOf(form, group).types, scheme);
+}
+
+/// Shortcut to the next Pokémon, in its own colour.
+class _NextPill extends ConsumerWidget {
+  const _NextPill({
+    required this.form,
+    required this.compact,
+    required this.onTap,
+  });
+
+  final PokemonForm form;
+
+  /// Only the picture, so it covers little while reading.
+  final bool compact;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final catalog = ref.watch(readyCatalogProvider);
+    final name = catalog.displayName(form)(dataLanguageOf(context, ref));
+    final number = catalog.species[form.speciesId]!.nationalNumber;
+    return TintedTheme(
+      tint: _tintOf(ref, form.id, Theme.of(context).colorScheme),
+      child: Builder(
+        builder: (context) {
+          final scheme = Theme.of(context).colorScheme;
+          final textTheme = Theme.of(context).textTheme;
+          return Semantics(
+            button: true,
+            label: l10n.nextPokemonNamed(name),
+            onTap: onTap,
+            excludeSemantics: true,
+            child: Material(
+              color: scheme.primaryContainer,
+              elevation: 4,
+              shape: const StadiumBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onTap,
+                child: AnimatedSize(
+                  duration: Motion.of(context, Motion.short),
+                  curve: Motion.standard,
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.all(Space.xs + 2),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: scheme.onPrimaryContainer.withValues(
+                              alpha: 0.14,
+                            ),
+                          ),
+                          child: FormArtwork(form.id, size: 48),
+                        ),
+                        if (!compact) ...[
+                          const SizedBox(width: Space.s),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 96),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  DexNumber.format(number),
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: scheme.onPrimaryContainer,
+                                    fontFeatures: tabularFigures,
+                                  ),
+                                ),
+                                Text(
+                                  name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.labelLarge?.copyWith(
+                                    color: scheme.onPrimaryContainer,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        Icon(
+                          Icons.chevron_right,
+                          color: scheme.onPrimaryContainer,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+enum DetailTab { info, moves, gallery, teams }
+
+class DetailTabController extends Notifier<DetailTab> {
+  @override
+  DetailTab build() => DetailTab.info;
+
+  void show(DetailTab tab) => state = tab;
+}
+
+/// Open tab of the detail view; kept when moving on to another Pokémon.
+final detailTabProvider = NotifierProvider<DetailTabController, DetailTab>(
+  DetailTabController.new,
+);
+
+/// Detail content in the colour of the Pokémon, exclusively with data of
+/// the selected game context.
 class PokemonDetailView extends ConsumerWidget {
   const PokemonDetailView({
     super.key,
@@ -148,20 +323,121 @@ class PokemonDetailView extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final ctx = ref.watch(gameContextProvider);
     final catalog = ref.watch(readyCatalogProvider);
-    final lang = dataLanguageOf(context, ref);
     if (!catalog.forms.containsKey(formId)) {
       return Center(child: Text(l10n.noResults(formId.value)));
     }
     final d = ref.watch(queriesProvider).detail(formId, ctx);
+    return TintedTheme(
+      tint: _tintOf(ref, formId, Theme.of(context).colorScheme),
+      child: Builder(builder: (context) => _build(context, ref, d)),
+    );
+  }
+
+  Widget _build(BuildContext context, WidgetRef ref, PokemonDetail d) {
+    final catalog = ref.watch(readyCatalogProvider);
+    final lang = dataLanguageOf(context, ref);
+    final scheme = Theme.of(context).colorScheme;
+    final tab = ref.watch(detailTabProvider);
+    final sections = switch (tab) {
+      DetailTab.info => _info(context, ref, d),
+      DetailTab.moves => [LearnsetSection(form: d.form.id)],
+      DetailTab.gallery => [
+        DetailSection(
+          child: GallerySection(
+            form: d.form.id,
+            name: catalog.displayName(d.form)(lang),
+          ),
+        ),
+      ],
+      DetailTab.teams => [TeamsOfPokemon(form: d.form.id)],
+    };
+    final top = standalone
+        // The Scaffold already counts the app bar.
+        ? MediaQuery.paddingOf(context).top
+        : 0.0;
+
+    // Switching the game keeps the scroll position; values glide instead.
+    return EntranceScope(
+      key: ValueKey((formId, tab)),
+      child: Material(
+        color: scheme.surface,
+        child: CustomScrollView(
+          // Each tab has its own position: that of a long tab would open
+          // another one in the middle or at its end.
+          key: PageStorageKey('detail-${formId.value}-${tab.name}'),
+          slivers: [
+            // Keeps the pinned tabs below the transparent app bar.
+            if (standalone)
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _PinnedHeader(
+                  extent: top,
+                  child: const SizedBox.shrink(),
+                ),
+              ),
+            SliverToBoxAdapter(
+              child: PokemonHeader(detail: d, standalone: standalone, top: top),
+            ),
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _PinnedHeader(
+                extent: math.max(
+                  48,
+                  MediaQuery.textScalerOf(context).scale(20) + 28,
+                ),
+                child: const _DetailTabs(),
+              ),
+            ),
+            SliverLayoutBuilder(
+              builder: (context, constraints) {
+                final side = math.max(
+                  Space.m,
+                  (constraints.crossAxisExtent - 760) / 2,
+                );
+                return SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    side,
+                    0,
+                    side,
+                    // Room for the shortcut to the next Pokémon.
+                    Space.xxxl + (standalone ? 56 : 0),
+                  ),
+                  sliver: SliverList.list(children: sections),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _info(BuildContext context, WidgetRef ref, PokemonDetail d) {
+    final l10n = AppLocalizations.of(context);
+    final ctx = d.context;
+    final catalog = ref.watch(readyCatalogProvider);
+    final lang = dataLanguageOf(context, ref);
     final name = catalog.displayName(d.form).resolve(lang);
     final gameName = ctx.version.name(lang);
     final profile = d.profile;
-    final entries = ref.watch(catalogDetailsProvider).dexEntries(d.species.id);
+    final details = ref.watch(catalogDetailsProvider);
+    final entries = details.dexEntries(d.species.id);
     final entry = dexEntryFor(entries, ctx.version, lang);
+    final triggers = details.formTriggers(d.form.id);
+    final national = NationalDex.isNational(ctx.versionId);
+    final confirmed =
+        profile.availability == DataAvailability.confirmedAvailable;
+    final heldItems =
+        ctx.ruleset.hasHeldItems &&
+        confirmed &&
+        // The International Pokédex only lists what is recorded.
+        (!national || details.newestHeldItemVersion(d.form.id) != null);
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
 
     var i = 0;
-    final sections = <Widget>[
-      if (profile.availability != DataAvailability.confirmedAvailable)
+    return [
+      if (!confirmed)
         Padding(
           padding: const EdgeInsets.only(top: Space.m),
           child: AvailabilityNotice(
@@ -170,41 +446,51 @@ class PokemonDetailView extends ConsumerWidget {
             gameName: gameName,
           ),
         ),
-      if (entry != null)
-        DetailSection(
-          index: i++,
-          title: l10n.sectionDexEntry,
-          icon: Icons.menu_book_outlined,
-          child: DexEntrySection(entries: entries, entry: entry, form: d.form),
-        ),
       DetailSection(
         index: i++,
-        title: l10n.sectionProfile,
-        icon: Icons.straighten,
-        child: ProfileSection(detail: d),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (profile.types.isNotEmpty) ...[
+              Semantics(
+                label: l10n.sectionTypes,
+                child: FadeThroughSwitcher(
+                  alignment: Alignment.center,
+                  child: TypeBadges(
+                    profile.types,
+                    key: ValueKey(profile.types),
+                    expand: true,
+                  ),
+                ),
+              ),
+              const SizedBox(height: Space.l),
+            ],
+            if (entry != null) ...[
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.sectionDexEntry,
+                  style: textTheme.titleSmall?.copyWith(color: scheme.primary),
+                ),
+              ),
+              const SizedBox(height: Space.s),
+              DexEntrySection(
+                entries: entries,
+                entry: entry,
+                form: d.form,
+                formEntry: dexEntryFor(
+                  details.formDexEntries(d.form.id),
+                  ctx.version,
+                  lang,
+                ),
+              ),
+              const SizedBox(height: Space.l),
+            ],
+            SizeFacts(detail: d),
+          ],
+        ),
       ),
-      if (profile.baseStats != null)
-        DetailSection(
-          index: i++,
-          title: l10n.sectionStats,
-          icon: Icons.bar_chart_rounded,
-          child: StatBars(
-            stats: profile.baseStats!,
-            unifiedSpecial: ctx.ruleset.unifiedSpecial,
-          ),
-        ),
-      if (profile.types.isNotEmpty)
-        DetailSection(
-          index: i++,
-          title: l10n.sectionMatchups,
-          subtitle: l10n.matchupHint,
-          icon: Icons.shield_outlined,
-          child: TypeMatchups(
-            types: profile.types,
-            era: ctx.ruleset.typeChartEra,
-          ),
-        ),
-      if (profile.availability == DataAvailability.confirmedAvailable)
+      if (confirmed)
         DetailSection(
           index: i++,
           title: l10n.sectionAbilities,
@@ -212,25 +498,37 @@ class PokemonDetailView extends ConsumerWidget {
           child: !d.abilitiesApplicable
               ? Text(l10n.abilitiesNotApplicable)
               : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final a in d.abilities)
-                      ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: Space.xs,
+                    for (final (j, a) in d.abilities.indexed)
+                      Padding(
+                        padding: EdgeInsets.only(top: j == 0 ? 0 : Space.s),
+                        child: _AbilityPill(
+                          name: a.ability.name(lang),
+                          hint: a.hidden ? l10n.abilityHidden : null,
+                          onTap: () => openAbility(context, a.ability.id),
                         ),
-                        onTap: () => context.push(
-                          '/dex/ability/${Uri.encodeComponent(a.ability.id.value)}',
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        leading: Icon(
-                          a.hidden ? Icons.visibility_off_outlined : Icons.bolt,
-                        ),
-                        title: Text(a.ability.name(lang)),
-                        subtitle: a.hidden ? Text(l10n.abilityHidden) : null,
                       ),
                   ],
                 ),
+        ),
+      if (profile.baseStats != null)
+        DetailSection(
+          index: i++,
+          title: l10n.sectionStats,
+          icon: Icons.bar_chart_rounded,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              StatPanel(stats: profile.baseStats!, ruleset: ctx.ruleset),
+              const SizedBox(height: Space.m),
+              FilledButton.tonalIcon(
+                onPressed: () => startComparison(context, ref, d.form.id),
+                icon: const Icon(Icons.compare_arrows_rounded),
+                label: Text(l10n.compareWith),
+              ),
+            ],
+          ),
         ),
       DetailSection(
         index: i++,
@@ -240,6 +538,13 @@ class PokemonDetailView extends ConsumerWidget {
             ? Text(l10n.noEvolution)
             : EvolutionChain(evolutions: d.evolutions, current: d.form.id),
       ),
+      if (triggers.isNotEmpty)
+        DetailSection(
+          index: i++,
+          title: l10n.sectionFormTrigger,
+          icon: Icons.auto_awesome_outlined,
+          child: FormTriggerSection(triggers: triggers),
+        ),
       if (d.otherForms.isNotEmpty)
         DetailSection(
           index: i++,
@@ -247,60 +552,285 @@ class PokemonDetailView extends ConsumerWidget {
           icon: Icons.style_outlined,
           child: OtherForms(forms: d.otherForms, current: d.form.id),
         ),
-      if (profile.availability != DataAvailability.confirmedUnavailable) ...[
+      if (profile.types.isNotEmpty)
+        DetailSection(
+          index: i++,
+          title: l10n.sectionMatchups,
+          subtitle: l10n.matchupHint,
+          icon: Icons.shield_outlined,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TypeMatchups(types: profile.types, era: ctx.ruleset.typeChartEra),
+              FilledButton.tonalIcon(
+                onPressed: () => context.push(
+                  '/dex/reference/types?types='
+                  '${profile.types.map((t) => t.key).join(',')}',
+                ),
+                icon: const Icon(Icons.open_in_new_rounded),
+                label: Text(l10n.matchupOpenTool),
+              ),
+            ],
+          ),
+        ),
+      if (national)
+        DetailSection(
+          index: i++,
+          title: l10n.sectionTraining,
+          icon: Icons.fitness_center_rounded,
+          child: TrainingFacts(detail: d),
+        ),
+      if (BreedingFacts.hasFacts(d))
+        DetailSection(
+          index: i++,
+          title: l10n.sectionBreeding,
+          icon: Icons.egg_outlined,
+          child: BreedingFacts(detail: d),
+        ),
+      if (heldItems)
+        DetailSection(
+          index: i++,
+          title: l10n.sectionHeldItems,
+          subtitle: l10n.heldItemsHint,
+          icon: Icons.backpack_outlined,
+          child: HeldItemsSection(form: d.form.id),
+        ),
+      if (profile.availability != DataAvailability.confirmedUnavailable)
         DetailSection(
           index: i++,
           title: l10n.sectionAcquisition,
           icon: Icons.place_outlined,
           child: AcquisitionSection(form: d.form.id),
         ),
-        DetailSection(
-          index: i++,
-          title: l10n.sectionMoves,
-          icon: Icons.flash_on_outlined,
-          child: LearnsetSection(form: d.form.id),
-        ),
-      ],
-      DetailSection(
-        index: i++,
-        title: l10n.sectionGallery,
-        icon: Icons.photo_library_outlined,
-        child: GallerySection(form: d.form.id, name: name.text),
-      ),
     ];
+  }
+}
 
-    // Switching the game keeps the scroll position; values glide instead.
-    return EntranceScope(
-      key: ValueKey(formId),
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: _Header(detail: d, standalone: standalone),
+/// A header that stays visible with a fixed height.
+class _PinnedHeader extends SliverPersistentHeaderDelegate {
+  const _PinnedHeader({required this.extent, required this.child});
+
+  final double extent;
+  final Widget child;
+
+  @override
+  double get minExtent => extent;
+
+  @override
+  double get maxExtent => extent;
+
+  @override
+  Widget build(BuildContext context, double shrink, bool overlaps) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: extent,
+      child: AnimatedContainer(
+        duration: Motion.of(context, Motion.short),
+        color: (overlaps || shrink > 0) && child is _DetailTabs
+            ? scheme.primaryContainer
+            : scheme.surface.withValues(alpha: 0),
+        child: child,
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_PinnedHeader old) =>
+      old.extent != extent || old.child != child;
+}
+
+class _DetailTabs extends ConsumerStatefulWidget {
+  const _DetailTabs();
+
+  @override
+  ConsumerState<_DetailTabs> createState() => _DetailTabsState();
+}
+
+class _DetailTabsState extends ConsumerState<_DetailTabs>
+    with SingleTickerProviderStateMixin {
+  late final _controller = TabController(
+    length: DetailTab.values.length,
+    initialIndex: ref.read(detailTabProvider).index,
+    vsync: this,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    ref.listen(detailTabProvider, (_, tab) => _controller.animateTo(tab.index));
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: Material(
+          type: MaterialType.transparency,
+          child: TabBar(
+            controller: _controller,
+            onTap: (i) =>
+                ref.read(detailTabProvider.notifier).show(DetailTab.values[i]),
+            dividerColor: Colors.transparent,
+            indicatorColor: scheme.onSurface,
+            indicatorWeight: 3,
+            indicatorSize: TabBarIndicatorSize.label,
+            labelColor: scheme.onSurface,
+            unselectedLabelColor: scheme.onSurface,
+            labelPadding: const EdgeInsets.symmetric(horizontal: Space.xs),
+            labelStyle: textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+            unselectedLabelStyle: textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w500,
+            ),
+            tabs: [
+              for (final label in [
+                l10n.tabInfo,
+                l10n.tabMoves,
+                l10n.tabGallery,
+                l10n.tabTeams,
+              ])
+                Tab(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label, maxLines: 1),
+                  ),
+                ),
+            ],
           ),
-          SliverLayoutBuilder(
-            builder: (context, constraints) {
-              final side = math.max(
-                Space.l,
-                (constraints.crossAxisExtent - 760) / 2,
-              );
-              return SliverPadding(
-                padding: EdgeInsets.fromLTRB(side, 0, side, Space.xxxl),
-                sliver: SliverList.list(children: sections),
-              );
-            },
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// Coloured header with artwork, number, name, types and collection status.
-class _Header extends ConsumerWidget {
-  const _Header({required this.detail, required this.standalone});
+/// An ability as a wide pill that leads to its page.
+class _AbilityPill extends StatelessWidget {
+  const _AbilityPill({required this.name, required this.onTap, this.hint});
+
+  final String name;
+  final String? hint;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Material(
+      color: scheme.primaryContainer,
+      borderRadius: BorderRadius.circular(Radii.l),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.l,
+            vertical: Space.s,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: textTheme.titleMedium?.copyWith(
+                        color: scheme.onPrimaryContainer,
+                      ),
+                    ),
+                    if (hint != null)
+                      Text(
+                        hint!,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: scheme.onPrimaryContainer,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: scheme.onPrimaryContainer),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The artwork on a large disc that hangs from the top of the page.
+class _HeroDisc extends CustomPainter {
+  const _HeroDisc({
+    required this.top,
+    required this.disc,
+    required this.rim,
+    required this.inner,
+  });
+
+  /// Height of the app bar above the header that is covered as well.
+  final double top;
+  final Color disc;
+  final Color rim;
+  final Color inner;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = math.min(size.width / 2, 230.0);
+    final centre = Offset(size.width / 2, size.height - radius - 4);
+    void hanging(double r, Color color) {
+      canvas.drawPath(
+        Path.combine(
+          PathOperation.union,
+          Path()..addOval(Rect.fromCircle(center: centre, radius: r)),
+          Path()..addRect(
+            Rect.fromLTRB(centre.dx - r, -top - 400, centre.dx + r, centre.dy),
+          ),
+        ),
+        Paint()..color = color,
+      );
+    }
+
+    canvas
+      ..save()
+      ..clipRect(Rect.fromLTRB(0, -top - 400, size.width, size.height));
+    hanging(radius + 4, rim);
+    hanging(radius, disc);
+    canvas
+      ..drawCircle(
+        Offset(size.width / 2, size.height / 2 - 14),
+        size.height * 0.45,
+        Paint()..color = inner,
+      )
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_HeroDisc old) =>
+      old.top != top ||
+      old.disc != disc ||
+      old.rim != rim ||
+      old.inner != inner;
+}
+
+/// Artwork, number, name and collection status.
+class PokemonHeader extends ConsumerWidget {
+  const PokemonHeader({
+    super.key,
+    required this.detail,
+    required this.standalone,
+    required this.top,
+  });
 
   final PokemonDetail detail;
   final bool standalone;
+  final double top;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -313,174 +843,126 @@ class _Header extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final d = detail;
     final name = catalog.displayName(d.form).resolve(lang);
-    final tint = pokemonTint(ref, d.form.id, d.profile.types, scheme);
-    final top = standalone
-        ? MediaQuery.paddingOf(context).top + kToolbarHeight
-        : Space.l;
     final source = national ? catalog.national.profileSource(d.form.id) : null;
 
-    Widget artwork = FormArtwork(d.form.id, size: 220);
+    Widget artwork = FormArtwork(d.form.id, size: 248);
     if (standalone) {
       artwork = Hero(tag: pokemonHeroTag(d.form.id), child: artwork);
     }
 
-    return TweenAnimationBuilder<Color?>(
-      tween: ColorTween(end: tint),
-      duration: Motion.of(context, Motion.long),
-      curve: Motion.standard,
-      builder: (context, color, child) => PokemonHeader(
-        tint: color ?? tint,
-        borderRadius: standalone
-            ? const BorderRadius.vertical(bottom: Radius.circular(Radii.xl))
-            : BorderRadius.circular(Radii.xl),
-        margin: standalone
-            ? EdgeInsets.zero
-            : const EdgeInsets.fromLTRB(Space.l, 0, Space.l, 0),
-        child: child!,
-      ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(Space.l, top, Space.l, Space.xl),
-        child: Column(
-          children: [
-            Row(
+    return Column(
+      children: [
+        SizedBox(
+          height: 288,
+          width: double.infinity,
+          child: CustomPaint(
+            painter: _HeroDisc(
+              top: top,
+              disc: scheme.primaryContainer,
+              rim: Color.lerp(scheme.primaryContainer, scheme.primary, 0.35)!,
+              inner: Color.lerp(scheme.primaryContainer, scheme.primary, 0.16)!,
+            ),
+            child: Stack(
+              alignment: Alignment.center,
               children: [
-                DexNumber(d.species.nationalNumber),
-                const SizedBox(width: Space.s),
-                Expanded(
-                  child: _RegionalNumbers(
-                    species: d.species.id,
-                    context: d.context,
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 28),
+                  child: artwork,
+                ),
+                // The selected game's sprite as a small detail.
+                Positioned(
+                  right: Space.l,
+                  bottom: Space.s,
+                  child: FormSprite(
+                    d.form.id,
+                    key: const ValueKey('dexScreenSprite'),
+                    size: 64,
                   ),
                 ),
-                if (!standalone) _NeighbourButtons(current: d.form.id),
+                if (!standalone)
+                  Positioned(
+                    top: Space.m,
+                    right: Space.l,
+                    child: _NeighbourButtons(current: d.form.id),
+                  ),
               ],
             ),
-            SizedBox(
-              height: 232,
-              child: Stack(
-                alignment: Alignment.center,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Space.l, Space.m, Space.l, 0),
+          child: Column(
+            children: [
+              Text(
+                DexNumber.format(d.species.nationalNumber),
+                style: textTheme.titleMedium?.copyWith(
+                  color: scheme.primary,
+                  fontFeatures: tabularFigures,
+                  letterSpacing: 1,
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Soft shadow under the artwork.
-                  Positioned(
-                    bottom: 14,
-                    child: Container(
-                      width: 150,
-                      height: 18,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        gradient: RadialGradient(
-                          colors: [
-                            Colors.black.withValues(alpha: 0.18),
-                            Colors.black.withValues(alpha: 0),
-                          ],
-                        ),
+                  Flexible(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        name.text,
+                        textAlign: TextAlign.center,
+                        style: textTheme.headlineLarge,
                       ),
                     ),
                   ),
-                  artwork,
-                  // The selected game's sprite as a small detail.
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: FormSprite(
-                      d.form.id,
-                      key: const ValueKey('dexScreenSprite'),
-                      size: 64,
+                  if (name.isFallback)
+                    Padding(
+                      padding: const EdgeInsets.only(left: Space.s),
+                      child: Tooltip(
+                        message: l10n.translationMissing(name.language),
+                        child: const Icon(Icons.translate, size: 20),
+                      ),
+                    ),
+                  const SizedBox(width: Space.xs),
+                  SpeakButton(
+                    id: 'pokemon:${d.form.id.value}:${ctx.version.id.value}',
+                    text: () => pokemonSpeechText(
+                      d,
+                      l10n,
+                      catalog,
+                      ref.read(catalogDetailsProvider).dexEntries(d.species.id),
+                      Localizations.localeOf(context).languageCode,
                     ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: Space.s),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Flexible(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      name.text,
-                      textAlign: TextAlign.center,
-                      style: textTheme.headlineMedium,
-                    ),
+              if (d.species.genus.values.isNotEmpty)
+                Text(
+                  d.species.genus(lang),
+                  textAlign: TextAlign.center,
+                  style: textTheme.titleSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
-                if (name.isFallback)
-                  Padding(
-                    padding: const EdgeInsets.only(left: Space.s),
-                    child: Tooltip(
-                      message: l10n.translationMissing(name.language),
-                      child: const Icon(Icons.translate, size: 20),
-                    ),
+              _RegionalNumbers(species: d.species.id, context: d.context),
+              if (source != null) ...[
+                const SizedBox(height: Space.s),
+                InfoPill(
+                  icon: Icons.history_rounded,
+                  text: l10n.dataAsOf(
+                    catalog.versionGroups[source]!.name(lang),
                   ),
-                const SizedBox(width: Space.xs),
-                SpeakButton(
-                  id: 'pokemon:${d.form.id.value}:${ctx.version.id.value}',
-                  text: () => pokemonSpeechText(
-                    d,
-                    l10n,
-                    catalog,
-                    ref.read(catalogDetailsProvider).dexEntries(d.species.id),
-                    Localizations.localeOf(context).languageCode,
-                  ),
+                  tooltip: l10n.dataAsOfHint,
                 ),
               ],
-            ),
-            if (d.species.genus.values.isNotEmpty)
-              Text(
-                d.species.genus(lang),
-                textAlign: TextAlign.center,
-                style: textTheme.titleSmall,
-              ),
-            const SizedBox(height: Space.s),
-            if (d.profile.types.isNotEmpty)
-              Semantics(
-                label: l10n.sectionTypes,
-                child: FadeThroughSwitcher(
-                  alignment: Alignment.center,
-                  child: TypeBadges(
-                    d.profile.types,
-                    key: ValueKey(d.profile.types),
-                  ),
-                ),
-              ),
-            if (source != null) ...[
-              const SizedBox(height: Space.m),
-              InfoPill(
-                icon: Icons.history_rounded,
-                text: l10n.dataAsOf(catalog.versionGroups[source]!.name(lang)),
-                tooltip: l10n.dataAsOfHint,
-              ),
+              const SizedBox(height: Space.l),
+              CollectionToggles(form: d.form.id),
+              const SizedBox(height: Space.s),
             ],
-            const SizedBox(height: Space.l),
-            CollectionToggles(form: d.form.id),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
-}
-
-/// The coloured header surface of a Pokémon (artwork colour).
-class PokemonHeader extends StatelessWidget {
-  const PokemonHeader({
-    super.key,
-    required this.tint,
-    required this.child,
-    this.borderRadius = BorderRadius.zero,
-    this.margin = EdgeInsets.zero,
-  });
-
-  final Color tint;
-  final Widget child;
-  final BorderRadius borderRadius;
-  final EdgeInsets margin;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: margin,
-    child: TintBackdrop(tint: tint, borderRadius: borderRadius, child: child),
-  );
 }
 
 /// Previous/next Pokémon of the results (list and detail side by side).
@@ -551,7 +1033,8 @@ class _RegionalNumbers extends ConsumerWidget {
       fontFeatures: tabularFigures,
     );
     return Wrap(
-      spacing: Space.s,
+      alignment: WrapAlignment.center,
+      spacing: Space.m,
       runSpacing: Space.xs,
       children: [
         for (final (dex, number) in numbers)

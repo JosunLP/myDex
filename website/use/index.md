@@ -3,7 +3,9 @@
 This guide takes you from opening myDex to finding the exact values for the game you are
 playing. At the end you know which Pokédex you are looking at and how to switch it.
 
-<Status kind="offline" /> Everything on this page works without internet.
+<Status kind="offline" />
+
+Everything on this page works without internet.
 
 ## 1. Open the International Pokédex
 
@@ -12,7 +14,8 @@ newest data, independent of a single game. Use it to look something up quickly.
 
 - Search by name or number in any of the eleven catalog languages – `charizard`, `Glurak`
   and `6` all find the same Pokémon. Small typos are tolerated.
-- Moves and abilities appear in the same search results.
+- Moves, abilities and items appear in the same search results.
+- Filter, sort and mark favourites – see [Search, filter and sort](./search).
 - Switch between list and grid with the button in the top right. In wide windows (computers,
   tablets in landscape) myDex always shows the list next to the details, so the button only
   appears in narrower windows.
@@ -45,10 +48,16 @@ The difference between the three views is explained with an example in
 
 ## Next steps
 
-- [What a data gap means](./data-gaps) – and why it never means “not in the game”.
-- [Collection and teams](./collection-teams) – mark catches, build teams, check them.
-- [Backup and restore](./backup) – keep your data safe before you switch devices.
-- [Install myDex](../install/) on your other computers.
+<Cards :items="[
+  { icon: 'page', title: 'The Pokémon page', text: 'What the four tabs show and where the values come from.', link: '/use/pokemon-page' },
+  { icon: 'book', title: 'Reference', text: 'Items, moves, type calculator, natures and comparison.', link: '/use/reference' },
+  { icon: 'heart', title: 'Collection and teams', text: 'Mark catches, build teams, check them.', link: '/use/collection-teams' },
+  { icon: 'gap', title: 'Data gaps', text: 'What they mean – and why never “not in the game”.', link: '/use/data-gaps' },
+  { icon: 'shield', title: 'Backup and restore', text: 'Keep your data safe before you switch devices.', link: '/use/backup' },
+  { icon: 'help', title: 'Questions and problems', text: 'Short answers when something looks wrong.', link: '/use/faq' },
+]" />
+
+Install myDex on your other computers: [Install](../install/).
 
 ## Words in the app
 
@@ -61,6 +70,11 @@ search:
 | International Pokédex | Internationaler Pokédex |
 | All in game | Alle im Spiel |
 | Collection | Sammlung |
+| Favourite | Favorit |
+| Reference | Nachschlagen |
+| Type calculator | Typen-Rechner |
+| Nature | Wesen |
+| Held items | Getragene Items |
 | Data and coverage | Datenstand und Abdeckung |
 | Sync | Synchronisierung / Abgleich |
 | Conflict copy | Konfliktkopie |

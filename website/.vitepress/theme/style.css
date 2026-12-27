@@ -54,7 +54,19 @@
   --vp-home-hero-name-color: var(--dex-red);
   --vp-button-brand-bg: var(--dex-red-dark);
   --vp-button-brand-hover-bg: var(--dex-red);
+
+  /* Each section has its colour; *-text keeps ≥ 4.5:1 on the page. */
+  --section: var(--dex-red);
+  --section-text: #a82624;
+  --section-soft: rgba(207, 54, 52, 0.12);
 }
+[data-section='install'] { --section: #3d8fd6; --section-text: #1c5f99; --section-soft: rgba(61, 143, 214, 0.15); }
+[data-section='self-host'] { --section: #2f9e6e; --section-text: #1a6b48; --section-soft: rgba(47, 158, 110, 0.15); }
+[data-section='develop'] { --section: #7b5cd6; --section-text: #5a3cb4; --section-soft: rgba(123, 92, 214, 0.14); }
+.dark { --section-text: #ffb4ab; --section-soft: rgba(255, 140, 130, 0.16); }
+.dark [data-section='install'] { --section-text: #9fd2fa; }
+.dark [data-section='self-host'] { --section-text: #8fe0ba; }
+.dark [data-section='develop'] { --section-text: #cbbcff; }
 
 .dark {
   --vp-c-brand-1: #ffb4ab;
@@ -80,16 +92,53 @@
   letter-spacing: -0.02em;
 }
 
-/* Article pages: the casing steps back to a thin red line above the title. */
-.VPDoc .content-container > .main::before {
+/* Article pages: a label in the colour of the section above the title. */
+.section-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 3px 14px 3px 10px;
+  border-radius: 999px;
+  background: var(--section-soft);
+  color: var(--section-text);
+  font-size: 13px;
+  font-weight: 800;
+}
+.section-chip::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--section);
+}
+.vp-doc h2 { border-top: 0; margin-top: 40px; padding-top: 0; font-weight: 800; letter-spacing: -0.01em; }
+.vp-doc h2::before {
   content: '';
   display: block;
-  width: 56px;
-  height: 6px;
-  margin-bottom: 20px;
-  border-radius: 6px;
-  background: linear-gradient(90deg, var(--dex-red) 0 60%, var(--dex-hinge) 60%);
+  width: 28px;
+  height: 5px;
+  margin-bottom: 10px;
+  border-radius: 5px;
+  background: var(--section);
 }
+.vp-doc h3 { font-weight: 800; }
+.vp-doc table { border-radius: 16px; border: 1px solid var(--vp-c-divider); }
+.vp-doc tr { border-top-color: var(--vp-c-divider); }
+.vp-doc th, .vp-doc td { border-width: 0 0 0 0; }
+.vp-doc thead th { background: var(--vp-c-bg-soft); color: var(--vp-c-text-1); text-align: left; }
+.vp-doc kbd {
+  padding: 2px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--vp-c-divider);
+  border-bottom-width: 3px;
+  background: var(--vp-c-bg-soft);
+  font-family: var(--vp-font-family-mono);
+  font-size: 13px;
+}
+.vp-doc .custom-block { border-radius: 16px; }
+.vp-doc details.custom-block summary { cursor: pointer; }
+.vp-doc div[class*='language-'] { border-radius: 16px; }
 
 /* Callouts read like the app's notices. */
 .custom-block.tip { border-color: var(--dex-led-green); }

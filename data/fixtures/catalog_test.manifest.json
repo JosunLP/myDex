@@ -1,9 +1,9 @@
 {
-  "revision": "pokeapi-acf7a9d-s7-r3-test",
-  "schemaVersion": 7,
-  "sha256": "d6925451eab8db59af39453b54dbd5e9ad97567afd60d8c5fb969546812cf352",
-  "size": 11714560,
+  "revision": "pokeapi-acf7a9d-s8-r4-test",
+  "schemaVersion": 8,
+  "sha256": "543ecb7a17565e846db14582e57d25328657f6c97ba11d513867b9702d40570d",
+  "size": 16756736,
   "source": "PokéAPI",
   "sourceRevision": "acf7a9d3a061c6865648e8dc6ce970ae664962fc",
-  "sequence": 17978439870703
+  "sequence": 17978439870804
 }

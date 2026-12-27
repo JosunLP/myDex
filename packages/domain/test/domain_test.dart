@@ -96,6 +96,37 @@ void main() {
     });
   });
 
+  group('Favourites', () {
+    final now = DateTime.utc(2026, 12);
+    final entry = CollectionEntry(
+      key: favoriteKey(const FormId('pikachu')),
+      updatedAt: now,
+    );
+
+    test('are kept apart from seen and caught', () {
+      final favorite = entry.withFavorite(true, now);
+      expect(favorite.isEmpty, isFalse);
+      expect(favorite.seen || favorite.caught, isFalse);
+      expect(favorite.withCaught(true, now).favorite, isTrue);
+      expect(favorite.withSeen(true, now).favorite, isTrue);
+      expect(favorite.withFavorite(false, now).isEmpty, isTrue);
+    });
+
+    test('survive JSON; older data without the mark stays readable', () {
+      final json = entry.withFavorite(true, now).toJson();
+      expect(CollectionEntry.fromJson(json).favorite, isTrue);
+      expect(
+        CollectionEntry.fromJson({...json}..remove('favorite')).favorite,
+        isFalse,
+      );
+      expect(entry.withCaught(true, now).toJson(), isNot(contains('favorite')));
+      const filter = DexFilter(favoritesOnly: true);
+      expect(DexFilter.fromJson(filter.toJson()), filter);
+      expect(filter.isEmpty, isFalse);
+      expect(filter.activeCount, 1);
+    });
+  });
+
   group('EvolutionCondition', () {
     test('nested tree is read', () {
       final c = EvolutionCondition.fromJson({

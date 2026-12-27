@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mydex_application/mydex_application.dart';
 import 'package:mydex_domain/mydex_domain.dart';
@@ -319,6 +319,9 @@ class CollectionController
   Future<void> setSeen(CollectionKey key, bool seen) =>
       _put(entryFor(key).withSeen(seen, DateTime.now()));
 
+  Future<void> setFavorite(FormId form, bool favorite) =>
+      _put(entryFor(favoriteKey(form)).withFavorite(favorite, DateTime.now()));
+
   Future<void> _put(CollectionEntry entry) async {
     final current = {...?state.value};
     if (entry.isEmpty) {
@@ -442,6 +445,21 @@ class DexFilterController extends Notifier<DexFilter> {
 
   void set(DexFilter filter) => state = filter;
 }
+
+class DexSortController extends Notifier<(DexSort, bool)> {
+  @override
+  (DexSort, bool) build() => (DexSort.number, false);
+
+  /// Choosing the active order again reverses it.
+  void choose(DexSort sort) => state = state.$1 == sort
+      ? (sort, !state.$2)
+      : (sort, sort.descendingByDefault);
+}
+
+/// Order of the Dex list and whether it is descending.
+final dexSortProvider = NotifierProvider<DexSortController, (DexSort, bool)>(
+  DexSortController.new,
+);
 
 /// Active filter of the Dex list (not stored; presets store it).
 final dexFilterProvider = NotifierProvider<DexFilterController, DexFilter>(

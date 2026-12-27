@@ -85,10 +85,26 @@ function useSidebar() {
       items: [
         { text: 'Getting started', link: '/use/' },
         { text: 'International and regional Dex', link: '/use/pokedex' },
-        { text: 'Data gaps', link: '/use/data-gaps' },
+        { text: 'The Pokémon page', link: '/use/pokemon-page' },
+        { text: 'Search, filter and sort', link: '/use/search' },
+        { text: 'Reference and comparison', link: '/use/reference' },
         { text: 'Collection and teams', link: '/use/collection-teams' },
+      ],
+    },
+    {
+      text: 'Data',
+      items: [
+        { text: 'Data gaps', link: '/use/data-gaps' },
+        { text: 'Coverage per game', link: '/use/coverage' },
         { text: 'Backup and restore', link: '/use/backup' },
+      ],
+    },
+    {
+      text: 'More',
+      items: [
         { text: 'Stream overlay', link: '/use/overlay' },
+        { text: 'Keyboard and accessibility', link: '/use/accessibility' },
+        { text: 'Questions and problems', link: '/use/faq' },
       ],
     },
     {

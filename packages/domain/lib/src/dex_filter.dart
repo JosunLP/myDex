@@ -12,6 +12,22 @@ enum TypeMatch {
 
 enum CollectionFilter { all, caught, missing, shinyMissing }
 
+/// Order of the Dex list.
+enum DexSort {
+  number,
+  name,
+  total,
+  hp,
+  attack,
+  defense,
+  specialAttack,
+  specialDefense,
+  speed;
+
+  /// Values start with the highest, number and name with the lowest.
+  bool get descendingByDefault => index >= DexSort.total.index;
+}
+
 /// Combinable filters of the Dex list. Groups are combined with AND.
 @immutable
 class DexFilter {
@@ -21,6 +37,7 @@ class DexFilter {
     this.generations = const {},
     this.collection = CollectionFilter.all,
     this.defaultFormsOnly = false,
+    this.favoritesOnly = false,
   });
 
   /// Reads filters of any known version; unknown values are ignored.
@@ -42,6 +59,7 @@ class DexFilter {
             .firstOrNull ??
         CollectionFilter.all,
     defaultFormsOnly: (j['defaultFormsOnly'] as bool?) ?? false,
+    favoritesOnly: (j['favoritesOnly'] as bool?) ?? false,
   );
 
   final Set<PokemonType> types;
@@ -49,18 +67,21 @@ class DexFilter {
   final Set<int> generations;
   final CollectionFilter collection;
   final bool defaultFormsOnly;
+  final bool favoritesOnly;
 
   bool get isEmpty =>
       types.isEmpty &&
       generations.isEmpty &&
       collection == CollectionFilter.all &&
-      !defaultFormsOnly;
+      !defaultFormsOnly &&
+      !favoritesOnly;
 
   int get activeCount =>
       (types.isEmpty ? 0 : 1) +
       (generations.isEmpty ? 0 : 1) +
       (collection == CollectionFilter.all ? 0 : 1) +
-      (defaultFormsOnly ? 1 : 0);
+      (defaultFormsOnly ? 1 : 0) +
+      (favoritesOnly ? 1 : 0);
 
   /// Checks the type condition for the types of a form.
   bool matchesTypes(List<PokemonType> formTypes) {
@@ -77,12 +98,14 @@ class DexFilter {
     Set<int>? generations,
     CollectionFilter? collection,
     bool? defaultFormsOnly,
+    bool? favoritesOnly,
   }) => DexFilter(
     types: types ?? this.types,
     typeMatch: typeMatch ?? this.typeMatch,
     generations: generations ?? this.generations,
     collection: collection ?? this.collection,
     defaultFormsOnly: defaultFormsOnly ?? this.defaultFormsOnly,
+    favoritesOnly: favoritesOnly ?? this.favoritesOnly,
   );
 
   Map<String, Object?> toJson() => {
@@ -95,6 +118,7 @@ class DexFilter {
     if (generations.isNotEmpty) 'generations': generations.toList()..sort(),
     if (collection != CollectionFilter.all) 'collection': collection.name,
     if (defaultFormsOnly) 'defaultFormsOnly': true,
+    if (favoritesOnly) 'favoritesOnly': true,
   };
 
   @override
@@ -103,6 +127,7 @@ class DexFilter {
       other.typeMatch == typeMatch &&
       other.collection == collection &&
       other.defaultFormsOnly == defaultFormsOnly &&
+      other.favoritesOnly == favoritesOnly &&
       other.types.length == types.length &&
       other.types.containsAll(types) &&
       other.generations.length == generations.length &&
@@ -113,6 +138,7 @@ class DexFilter {
     typeMatch,
     collection,
     defaultFormsOnly,
+    favoritesOnly,
     Object.hashAllUnordered(types),
     Object.hashAllUnordered(generations),
   );

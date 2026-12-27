@@ -15,7 +15,7 @@ const testSubset = {
 /// Version of the derivation rules (ADR 0008). Bump it with every rule change
 /// that alters the catalog for the same source snapshot – otherwise installed
 /// apps do not recognize the new catalog.
-const catalogRules = 3;
+const catalogRules = 4;
 
 /// Sequence of the catalog packs: source snapshot time, schema version and
 /// rules version (two digits each).
@@ -72,18 +72,25 @@ Future<void> main(List<String> args) async {
       final tables = await SourceTables.load(cache, requiredTables);
       final revision =
           'pokeapi-${pokeApiCommit.substring(0, 7)}-s$catalogSchemaVersion-r$catalogRules';
+      final rosters = readSpriteRosters(
+        File('${root.path}/data/source_manifests/sprite_rosters.json'),
+      );
       final outDir = Directory('${root.path}/build/catalog')
         ..createSync(recursive: true);
 
       final ok = _build(
         tables,
-        BuildOptions(revision: revision),
+        BuildOptions(revision: revision, rosters: rosters),
         File('${outDir.path}/catalog.sqlite'),
       );
       final testDb = File('${outDir.path}/catalog_test.sqlite');
       final okSubset = _build(
         tables,
-        BuildOptions(revision: '$revision-test', speciesFilter: testSubset),
+        BuildOptions(
+          revision: '$revision-test',
+          speciesFilter: testSubset,
+          rosters: rosters,
+        ),
         testDb,
       );
       if (!ok || !okSubset) exit(1);
@@ -113,6 +120,14 @@ Future<void> main(List<String> args) async {
         source: 'PokéAPI',
         sourceRevision: pokeApiCommit,
         sequence: catalogSequence,
+      );
+      writeHandbookCoverage(
+        File('${outDir.path}/catalog.sqlite'),
+        File('${root.path}/website/.vitepress/data/coverage.json'),
+        revision: revision,
+      );
+      writeHandbookTypeCharts(
+        File('${root.path}/website/.vitepress/data/type_charts.json'),
       );
       stdout.writeln(
         'Pack ${manifest.revision}: ${manifest.size} bytes, sha256 ${manifest.sha256}',

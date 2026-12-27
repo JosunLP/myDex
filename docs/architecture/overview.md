@@ -33,6 +33,9 @@ iOS, Windows, macOS, Linux.
 17. Each game shows its own regional Pokédexes (ADR 0017).
 18. Texts from the games: Pokédex entries fall back to the newest one, descriptions to the
     closest older one (ADR 0021).
+19. Material as a package; pages and cards take the colour of the Pokémon's type (ADR 0022).
+20. Items, move mechanics and form triggers in the catalog, gaps labelled as such (ADR 0023).
+21. Favourites are part of the global collection entry (ADR 0024).
 
 ## Layers
 
@@ -74,7 +77,8 @@ use the same installer after verifying an Ed25519 signature.
 `tools/data_pipeline` downloads the required PokéAPI CSV tables of a pinned commit, checks them
 against `data/source_manifests/pokeapi.json`, derives game profiles (ADR 0008), builds the
 catalog, validates it through the same reader as the app and packs it deterministically.
-Coverage per game is shipped as well and shown in the app under “Data status and coverage”.
+Coverage per game is shipped as well and shown in the app under “Data and coverage”; the same
+build writes the numbers and type charts of the handbook (`website/.vitepress/data`).
 
 ## Search
 

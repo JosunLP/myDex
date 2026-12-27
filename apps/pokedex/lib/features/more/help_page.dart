@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -15,6 +15,8 @@ class HelpPage extends StatelessWidget {
       (Icons.format_list_numbered, l10n.helpPokedexTitle, l10n.helpPokedexBody),
       (Icons.rule, l10n.helpAvailabilityTitle, l10n.helpAvailabilityBody),
       (Icons.search, l10n.helpSearchTitle, l10n.helpSearchBody),
+      (Icons.backpack_outlined, l10n.helpItemsTitle, l10n.helpItemsBody),
+      (Icons.menu_book_outlined, l10n.helpToolsTitle, l10n.helpToolsBody),
       (Icons.place_outlined, l10n.helpLocationsTitle, l10n.helpLocationsBody),
       (
         Icons.check_circle_outline,

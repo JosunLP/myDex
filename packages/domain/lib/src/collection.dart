@@ -38,6 +38,10 @@ final class GameScope extends CollectionScope {
   String get key => 'game:${game.value}';
 }
 
+/// Key that carries the favourite mark of a form.
+CollectionKey favoriteKey(FormId form) =>
+    CollectionKey(scope: const GlobalScope(), form: form);
+
 /// Unique key of a collection entry. Shiny is a property of the entry, not a
 /// form of its own.
 @immutable
@@ -85,6 +89,7 @@ class CollectionEntry {
     required this.key,
     this.seen = false,
     this.caught = false,
+    this.favorite = false,
     this.caughtAt,
     this.note,
     required this.updatedAt,
@@ -94,6 +99,7 @@ class CollectionEntry {
     key: CollectionKey.decode(j['key']! as String),
     seen: (j['seen'] as bool?) ?? false,
     caught: (j['caught'] as bool?) ?? false,
+    favorite: (j['favorite'] as bool?) ?? false,
     caughtAt: j['caughtAt'] == null
         ? null
         : DateTime.parse(j['caughtAt']! as String),
@@ -104,11 +110,16 @@ class CollectionEntry {
   final CollectionKey key;
   final bool seen;
   final bool caught;
+
+  /// Favourites belong to the Pokémon, not to a game: they are kept on the
+  /// normal entry of the global scope.
+  final bool favorite;
   final DateTime? caughtAt;
   final String? note;
   final DateTime updatedAt;
 
-  bool get isEmpty => !seen && !caught && (note == null || note!.isEmpty);
+  bool get isEmpty =>
+      !seen && !caught && !favorite && (note == null || note!.isEmpty);
 
   /// Caught implies seen; removing "caught" clears the catch date.
   CollectionEntry withCaught(bool value, DateTime now) => CollectionEntry(
@@ -117,6 +128,7 @@ class CollectionEntry {
     caught: value,
     caughtAt: value ? (caughtAt ?? now) : null,
     note: note,
+    favorite: favorite,
     updatedAt: now,
   );
 
@@ -127,6 +139,17 @@ class CollectionEntry {
     caught: value && caught,
     caughtAt: value ? caughtAt : null,
     note: note,
+    favorite: favorite,
+    updatedAt: now,
+  );
+
+  CollectionEntry withFavorite(bool value, DateTime now) => CollectionEntry(
+    key: key,
+    seen: seen,
+    caught: caught,
+    favorite: value,
+    caughtAt: caughtAt,
+    note: note,
     updatedAt: now,
   );
 
@@ -134,6 +157,7 @@ class CollectionEntry {
     'key': key.encoded,
     'seen': seen,
     'caught': caught,
+    if (favorite) 'favorite': true,
     if (caughtAt != null) 'caughtAt': caughtAt!.toUtc().toIso8601String(),
     if (note != null) 'note': note,
     'updatedAt': updatedAt.toUtc().toIso8601String(),

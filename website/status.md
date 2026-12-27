@@ -20,8 +20,18 @@ person used it on the platform; “available as package” means a published rel
 | Sync, end-to-end encrypted | Yes | Desktop | 1.0.0 |
 | Signed catalog updates | Yes | – | 1.0.0 (needs a key in the build) |
 | Stream overlay | Yes | Desktop | 1.2.0 |
+| **New design with tabs, favourites, sorting** | Yes | <Status kind="open" /> | 1.5.0 |
+| **Items, type calculator, natures, comparison** | Yes | <Status kind="open" /> | 1.5.0 |
+| **Move mechanics, held items, form triggers** | Yes | <Status kind="open" /> | 1.5.0 |
 | **Pokédex entries, profile, descriptions** | Yes | <Status kind="open" /> | 1.4.0 |
 | **Automatic sync** (#21) | Yes | <Status kind="open" /> | 1.3.0 |
+
+## Data
+
+Which Pokémon exist in which game is settled for every form and every game. What is still missing
+– locations of the newest games, held items and prices of many games, and Pokémon Pokopia as a
+whole – is listed under [Known gaps](./use/data-gaps#known-gaps); the numbers per game are on
+[Coverage per game](./use/coverage).
 
 ## Platforms and packages
 

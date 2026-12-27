@@ -6,6 +6,62 @@ version; the release workflow takes that section as release notes.
 
 ## [Unreleased]
 
+## [1.5.0] – 2026-12-27
+
+A new look: lists, cards and pages take the colour of the Pokémon, and its page is sorted into
+tabs. New to look up are items, a type calculator, natures and a comparison of two Pokémon. For
+every game myDex now knows for every form whether it exists there. The handbook was redesigned
+and extended.
+
+Upgrade notes:
+- The catalog format changed (schema 8). The new catalog comes with the app; your collection,
+  teams and settings are untouched. If you run your own sync server with catalog updates, publish
+  a new update for 1.5 – older apps reject it and keep their catalog.
+- The app is about 4 MB larger because of the new data.
+- Favourites: update all synced devices. If an older version changes the seen or caught mark of
+  the same Pokémon in the International list, its favourite is lost (ADR 0024).
+
+### Added
+- **Items**: a page for every item with description, recorded prices, wild holders, evolutions
+  and forms it triggers, and the move of a machine. Items also appear in the search.
+- **Reference** (book icon in the Dex): searchable lists of items, moves and abilities, a **type
+  calculator** with the rules of the selected game, **natures**, and a **comparison** of two
+  Pokémon.
+- **Favourites**: long-press in the list or the heart on the page; valid in every game, with
+  their own filter, in backups and sync.
+- **Sorting** of the Dex by number, name, total or a single base stat, in both directions.
+- **Teams tab** on the Pokémon page: the teams it is in, add it to an existing or a new team.
+- **Lowest and highest stats** at level 50 and 100, by the formula of the selected game.
+- **Effect in detail** on move pages: target, status effects with their chance, hits, recoil,
+  healing, critical hits and stat changes.
+- **How a form comes about** (item, move, ability, Mega Evolution, Gigantamax) and **held items**
+  of wild Pokémon with their chance.
+- Growth rate and experience, and the chance to catch a Pokémon with a normal Poké Ball.
+- Pokédex entries of single forms where the source has them (English).
+- Handbook: new pages on the Pokémon page, search, reference, coverage per game, accessibility
+  and frequent questions; an interactive type calculator, stat range and app sketch; a colour for
+  each section.
+
+### Changed
+- **New design** of list, grid, Pokémon page, game picker, filters and moves. The Pokémon page has
+  the tabs Info, Moves, Gallery and Teams; a tab stays open when you go to the next Pokémon.
+- Type matchups are grouped by strength and lead to the type calculator.
+- The gallery shows normal and shiny images side by side.
+- Data: **no unresearched forms** are left in any game (before: 7 games with up to 78). The sprite
+  sets of the games now prove which forms exist (ADR 0008).
+- Flutter 3.50 with the packages `material_ui` and `cupertino_ui`; all Dart packages, GitHub
+  Actions, Android build tools and the handbook's dependencies updated.
+
+### Fixed
+- Labels of the bottom navigation, such as “Sammlung”, no longer break into two lines on narrow
+  phones.
+- **Expansions** (The Isle of Armor, The Crown Tundra, The Teal Mask, The Indigo Disk, Mega
+  Dimension) show the learnsets of their base game instead of “no data”.
+
+### Known gaps
+- Pokémon Pokopia is not available: the data source does not contain the game.
+- Held items are recorded only for Generation 3 to 7 without Let's Go, prices only for 24 items.
+
 ## [1.4.0] – 2026-12-22
 
 The Pokémon page now has the text a Pokédex is known for: the entry of your game, or the newest

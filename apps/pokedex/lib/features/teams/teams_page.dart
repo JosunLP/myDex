@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mydex_application/mydex_application.dart';
@@ -60,7 +60,7 @@ class TeamsPage extends ConsumerWidget {
                 separatorBuilder: (_, _) => const SizedBox(height: Space.m),
                 itemBuilder: (context, i) => Entrance(
                   index: i,
-                  child: _TeamCard(team: teams[i]),
+                  child: TeamCard(team: teams[i]),
                 ),
               ),
             ),
@@ -136,8 +136,9 @@ class _EmptyTeams extends StatelessWidget {
   }
 }
 
-class _TeamCard extends ConsumerWidget {
-  const _TeamCard({required this.team});
+/// A team with its members; opens the editor.
+class TeamCard extends ConsumerWidget {
+  const TeamCard({super.key, required this.team});
 
   final Team team;
 

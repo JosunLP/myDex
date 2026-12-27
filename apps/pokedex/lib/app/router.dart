@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mydex_application/mydex_application.dart';
 import 'package:mydex_domain/mydex_domain.dart';
 
 import '../features/collection/collection_page.dart';
 import '../features/dex/ability_page.dart';
 import '../features/dex/dex_page.dart';
+import '../features/dex/item_page.dart';
 import '../features/dex/move_page.dart';
 import '../features/dex/pokemon_detail_page.dart';
 import '../features/locations/location_page.dart';
@@ -14,10 +16,14 @@ import '../features/more/help_page.dart';
 import '../features/more/more_page.dart';
 import '../features/more/sync_page.dart';
 import '../features/overlay/overlay_page.dart';
+import '../features/reference/compare_page.dart';
+import '../features/reference/reference_page.dart';
+import '../features/reference/type_tool_page.dart';
 import '../features/teams/member_editor_page.dart';
 import '../features/teams/team_editor_page.dart';
 import '../features/teams/teams_page.dart';
 import 'shell.dart';
+import 'theme.dart';
 
 /// Wide windows show list and detail side by side (`/dex?form=…`), narrow
 /// ones open the detail as a page of its own (`/dex/pokemon/…`).
@@ -43,11 +49,13 @@ GoRouter buildRouter({String initialLocation = '/dex'}) => GoRouter(
                 GoRoute(
                   path: 'pokemon/:formId',
                   // go_router keys pages by the route pattern: a new key per
-                  // form gives a new page state when opening another form.
+                  // form gives a new page state when opening another form,
+                  // and one per [openPokemon] when opening the same form again
+                  // after swiping away from it.
                   builder: (context, state) {
                     final formId = FormId(state.pathParameters['formId']!);
                     return PokemonDetailPage(
-                      key: ValueKey(formId),
+                      key: ValueKey((formId, state.extra)),
                       formId: formId,
                     );
                   },
@@ -69,6 +77,58 @@ GoRouter buildRouter({String initialLocation = '/dex'}) => GoRouter(
                   builder: (context, state) => AbilityPage(
                     abilityId: AbilityId(state.pathParameters['abilityId']!),
                   ),
+                ),
+                GoRoute(
+                  path: 'item/:itemId',
+                  builder: (context, state) =>
+                      ItemPage(itemId: ItemId(state.pathParameters['itemId']!)),
+                ),
+                GoRoute(
+                  path: 'compare',
+                  builder: (context, state) {
+                    final query = state.uri.queryParameters;
+                    FormId? form(String key) =>
+                        query[key] == null ? null : FormId(query[key]!);
+                    return ComparePage(a: form('a'), b: form('b'));
+                  },
+                ),
+                GoRoute(
+                  path: 'reference',
+                  builder: (_, _) => const ReferencePage(),
+                  routes: [
+                    GoRoute(
+                      path: 'items',
+                      builder: (_, _) =>
+                          const LexiconPage(kind: EntityKind.item),
+                    ),
+                    GoRoute(
+                      path: 'moves',
+                      builder: (_, _) =>
+                          const LexiconPage(kind: EntityKind.move),
+                    ),
+                    GoRoute(
+                      path: 'abilities',
+                      builder: (_, _) =>
+                          const LexiconPage(kind: EntityKind.ability),
+                    ),
+                    GoRoute(
+                      path: 'types',
+                      builder: (context, state) => TypeToolPage(
+                        initial: [
+                          for (final key
+                              in (state.uri.queryParameters['types'] ?? '')
+                                  .split(','))
+                            ?PokemonType.values
+                                .where((t) => t.key == key)
+                                .firstOrNull,
+                        ],
+                      ),
+                    ),
+                    GoRoute(
+                      path: 'natures',
+                      builder: (_, _) => const NaturesPage(),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -152,6 +212,27 @@ void openPokemon(BuildContext context, FormId id, {required bool wide}) {
   if (wide) {
     context.go('/dex?form=${Uri.encodeQueryComponent(id.value)}');
   } else {
-    context.go('/dex/pokemon/${Uri.encodeComponent(id.value)}');
+    context.go(
+      '/dex/pokemon/${Uri.encodeComponent(id.value)}',
+      extra: ++_openedPokemon,
+    );
   }
 }
+
+var _openedPokemon = 0;
+
+/// [openPokemon] for the current window width.
+void openPokemonOf(BuildContext context, FormId id) => openPokemon(
+  context,
+  id,
+  wide: MediaQuery.sizeOf(context).width >= Breakpoints.expanded,
+);
+
+void openItem(BuildContext context, ItemId id) =>
+    context.push('/dex/item/${Uri.encodeComponent(id.value)}');
+
+void openMove(BuildContext context, MoveId id) =>
+    context.push('/dex/move/${Uri.encodeComponent(id.value)}');
+
+void openAbility(BuildContext context, AbilityId id) =>
+    context.push('/dex/ability/${Uri.encodeComponent(id.value)}');

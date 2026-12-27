@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,13 +8,13 @@ import 'package:mydex_application/mydex_application.dart';
 import 'package:mydex_domain/mydex_domain.dart';
 
 import '../../app/motion.dart';
+import '../../app/overlay.dart' show overlayUiLocale;
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../app/settings.dart';
 import '../../app/theme.dart';
 import '../../brand/brand_mark.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../../widgets/availability_notice.dart';
 import '../../widgets/collection_toggles.dart';
 import '../../widgets/dex_decor.dart';
 import '../../widgets/form_artwork.dart';
@@ -23,6 +23,7 @@ import '../../widgets/motion.dart';
 import '../../widgets/search_field.dart';
 import '../../widgets/type_badge.dart';
 import 'filter_sheet.dart';
+import 'item_page.dart';
 import 'pokemon_detail_page.dart';
 
 class DexQuery extends Notifier<String> {
@@ -35,15 +36,12 @@ class DexQuery extends Notifier<String> {
 /// Search text of the Dex list; kept across selection and navigation.
 final dexQueryProvider = NotifierProvider<DexQuery, String>(DexQuery.new);
 
-/// Moves and abilities for the search query (full-text index in the catalog).
+/// Moves, abilities and items for the search query (full-text index in the
+/// catalog).
 final entityResultsProvider = Provider<List<EntityHit>>((ref) {
   final query = ref.watch(dexQueryProvider).trim();
   if (query.isEmpty) return const [];
-  return [
-    for (final hit
-        in ref.watch(catalogDetailsProvider).searchEntities(query, limit: 20))
-      if (hit.kind != EntityKind.item) hit,
-  ];
+  return ref.watch(catalogDetailsProvider).searchEntities(query, limit: 30);
 });
 
 /// Result list in the current game context, filtered by the search.
@@ -55,13 +53,35 @@ final dexResultsProvider = Provider<List<PokemonListItem>>((ref) {
         .watch(queriesProvider)
         .list(ctx, pokedex: ref.watch(selectedPokedexProvider)),
     filter,
-    collection: filter.collection == CollectionFilter.all
+    collection:
+        filter.collection == CollectionFilter.all && !filter.favoritesOnly
         ? const {}
         : ref.watch(collectionProvider).value ?? const {},
     scope: collectionScopeOf(ctx),
   );
   final query = ref.watch(dexQueryProvider).trim();
-  if (query.isEmpty) return items;
+  if (query.isEmpty) {
+    final (sort, descending) = ref.watch(dexSortProvider);
+    if (sort == DexSort.number && !descending) return items;
+    final catalog = ref.watch(readyCatalogProvider);
+    final lang = ref.watch(
+      settingsProvider.select(
+        (s) =>
+            s.dataLanguage ??
+            overlayUiLocale(
+              s.uiLanguage,
+              WidgetsBinding.instance.platformDispatcher.locales,
+            ).languageCode,
+      ),
+    );
+    return sortDex(
+      items,
+      sort,
+      descending: descending,
+      nameOf: (i) => catalog.displayName(i.form)(lang),
+      unifiedSpecial: ctx.ruleset.unifiedSpecial,
+    );
+  }
   // In a regional Pokédex a number means the number shown in the list.
   final number = int.tryParse(query.replaceFirst(RegExp(r'^#'), '').trim());
   if (number != null && ref.watch(selectedPokedexProvider) != null) {
@@ -264,6 +284,11 @@ class _DexBrowser extends ConsumerWidget {
           toolbarHeight: 64,
           title: phone ? const BrandLogo(size: 24) : Text(l10n.navDex),
           actions: [
+            IconButton(
+              tooltip: l10n.toolsTitle,
+              onPressed: () => context.push('/dex/reference'),
+              icon: const Icon(Icons.menu_book_outlined),
+            ),
             ?layoutToggle,
             const SizedBox(width: Space.s),
           ],
@@ -275,13 +300,22 @@ class _DexBrowser extends ConsumerWidget {
               children: [
                 const Flexible(child: GameContextSelector()),
                 const SizedBox(width: Space.m),
-                AnimatedSwitcher(
-                  duration: Motion.of(context, Motion.short),
-                  child: Text(
-                    l10n.pokemonCount(items.length),
-                    key: ValueKey(items.length),
-                    style: textTheme.labelLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                // Large text on a narrow phone must leave room for the game.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: AnimatedSwitcher(
+                      duration: Motion.of(context, Motion.short),
+                      child: Text(
+                        l10n.pokemonCount(items.length),
+                        key: ValueKey(items.length),
+                        style: textTheme.labelLarge?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -338,6 +372,7 @@ class _DexBrowser extends ConsumerWidget {
             ref.watch(selectedPokedexProvider)?.id,
             filter,
             layout,
+            ref.watch(dexSortProvider),
           )),
           sliver: results,
         ),
@@ -393,6 +428,9 @@ class _DexBrowser extends ConsumerWidget {
     final abilities = entities
         .where((e) => e.kind == EntityKind.ability)
         .toList();
+    final foundItems = entities
+        .where((e) => e.kind == EntityKind.item)
+        .toList();
     final showHeaders = entities.isNotEmpty;
 
     final pokemon = layout == DexLayout.grid
@@ -411,11 +449,7 @@ class _DexBrowser extends ConsumerWidget {
               itemBuilder: (context, i) => Entrance(
                 key: ValueKey(items[i].form.id),
                 index: i,
-                child: _PokemonCard(
-                  item: items[i],
-                  hero: !wide,
-                  onOpen: onOpen,
-                ),
+                child: PokemonCard(item: items[i], hero: !wide, onOpen: onOpen),
               ),
             ),
           )
@@ -424,7 +458,7 @@ class _DexBrowser extends ConsumerWidget {
             itemBuilder: (context, i) => Entrance(
               key: ValueKey(items[i].form.id),
               index: i,
-              child: _PokemonRow(
+              child: PokemonRow(
                 item: items[i],
                 selected: items[i].form.id == selected,
                 hero: !wide,
@@ -465,7 +499,7 @@ class _DexBrowser extends ConsumerWidget {
                 entityTile(
                   Icons.flash_on_outlined,
                   catalog.moves[MoveId(m.id)]?.name(lang) ?? m.id,
-                  () => context.push('/dex/move/${Uri.encodeComponent(m.id)}'),
+                  () => openMove(context, MoveId(m.id)),
                 ),
             ],
           ),
@@ -478,8 +512,20 @@ class _DexBrowser extends ConsumerWidget {
                 entityTile(
                   Icons.bolt,
                   catalog.abilities[AbilityId(a.id)]?.name(lang) ?? a.id,
-                  () =>
-                      context.push('/dex/ability/${Uri.encodeComponent(a.id)}'),
+                  () => openAbility(context, AbilityId(a.id)),
+                ),
+            ],
+          ),
+        ],
+        if (foundItems.isNotEmpty) ...[
+          SliverToBoxAdapter(child: header(l10n.lexiconItems)),
+          SliverList.list(
+            children: [
+              for (final i in foundItems)
+                entityTile(
+                  itemIcon(catalog.items[ItemId(i.id)]?.pocket),
+                  catalog.itemNames[ItemId(i.id)]?.call(lang) ?? i.id,
+                  () => openItem(context, ItemId(i.id)),
                 ),
             ],
           ),
@@ -567,9 +613,19 @@ class _SearchHeader extends SliverPersistentHeaderDelegate {
       old.child != child || old.extent != extent;
 }
 
-/// A Pokémon in the list: thumbnail, number, name and types.
-class _PokemonRow extends ConsumerWidget {
-  const _PokemonRow({
+/// Colour of a list card: the Pokémon's, a little calmer in dark mode.
+Color _cardColor(BuildContext context, Color tint) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return dark
+      ? Color.lerp(tint, Colors.black, 0.14)!
+      : Color.lerp(tint, Colors.white, 0.22)!;
+}
+
+/// A Pokémon in the list: a card in its colour with number, name, types,
+/// collection marks and the artwork on a darker panel.
+class PokemonRow extends ConsumerWidget {
+  const PokemonRow({
+    super.key,
     required this.item,
     required this.selected,
     required this.hero,
@@ -583,132 +639,147 @@ class _PokemonRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final catalog = ref.watch(readyCatalogProvider);
     final lang = dataLanguageOf(context, ref);
-    final name = catalog.displayName(item.form).resolve(lang);
+    final name = catalog.displayName(item.form)(lang);
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final tint = pokemonTint(ref, item.form.id, item.profile.types, scheme);
-    // A soft wash in the colour of the artwork that fades out towards the
-    // text. The selection is a tinted surface with an accent bar instead of
-    // a solid block, so the artwork colours stay readable.
-    final wash = tint.withValues(alpha: dark ? 0.16 : 0.12);
-    final decoration = BoxDecoration(
-      borderRadius: BorderRadius.circular(Radii.m),
-      gradient: LinearGradient(
-        colors: selected
-            ? [
-                Color.alphaBlend(
-                  tint.withValues(alpha: 0.24),
-                  scheme.surfaceContainerHighest,
-                ),
-                scheme.surfaceContainerHighest,
-              ]
-            : [wash, wash.withValues(alpha: 0)],
-        stops: const [0, 0.55],
-      ),
-      border: Border.all(
-        color: selected
-            ? scheme.primary.withValues(alpha: 0.55)
-            : Colors.transparent,
-      ),
-    );
+    final color = _cardColor(context, tint);
+    final on = onTypeColor(color);
+    final types = item.profile.types;
+    const panel = 104.0;
+    Widget art = FormArtwork(item.form.id, size: 92);
+    if (hero) art = Hero(tag: pokemonHeroTag(item.form.id), child: art);
     return Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: Space.s,
-        vertical: Space.xs / 2,
+        horizontal: Space.m,
+        vertical: Space.xs,
       ),
-      child: AnimatedContainer(
-        duration: Motion.of(context, Motion.short),
-        curve: Motion.standard,
-        decoration: decoration,
-        // Transparent material above the gradient, so hover, focus and
-        // splash of the tile stay visible on a selected row.
+      child: PressScale(
         child: Material(
-          type: MaterialType.transparency,
-          borderRadius: BorderRadius.circular(Radii.m),
+          color: color,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Radii.l),
+            side: selected
+                ? BorderSide(color: scheme.onSurface, width: 3)
+                : BorderSide.none,
+          ),
           clipBehavior: Clip.antiAlias,
-          child: Stack(
-            children: [
-              ListTile(
-                selected: selected,
-                selectedTileColor: Colors.transparent,
-                selectedColor: scheme.onSurface,
-                onTap: () => onOpen(item.form.id),
-                contentPadding: const EdgeInsets.only(
-                  left: Space.s,
-                  right: Space.xs,
-                ),
-                minVerticalPadding: Space.s,
-                leading: DexThumb(item.form.id, size: 56, hero: hero),
-                title: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        name.text,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: selected ? scheme.onSurface : null,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: Space.s),
-                    Text(
-                      DexNumber.format(
-                        item.displayNumber,
-                        regional: item.regionalNumber != null,
-                      ),
-                      style: textTheme.labelMedium?.copyWith(
-                        fontFamily: AppFonts.mono,
-                        color: selected
-                            ? scheme.onSecondaryContainer
-                            : scheme.onSurfaceVariant,
-                        fontFeatures: tabularFigures,
-                      ),
-                    ),
-                  ],
-                ),
-                subtitle: Padding(
-                  padding: const EdgeInsets.only(top: Space.xs),
-                  child: item.profile.types.isEmpty
-                      ? const Align(
-                          alignment: Alignment.centerLeft,
-                          child: DataGapChip(),
-                        )
-                      : Wrap(
-                          spacing: Space.s,
-                          runSpacing: Space.xs,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            TypeBadges(item.profile.types, dense: true),
-                            if (item.profile.availability.isGap)
-                              const DataGapChip(),
-                          ],
-                        ),
-                ),
-                trailing: CaughtButton(form: item.form.id),
-              ),
-              if (selected)
+          child: InkWell(
+            onTap: () => onOpen(item.form.id),
+            onLongPress: () => FavoriteMark.toggle(ref, item.form.id),
+            child: Stack(
+              children: [
                 Positioned(
-                  left: 0,
-                  top: Space.m,
-                  bottom: Space.m,
-                  // Decoration only: taps on it still reach the row.
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: panel,
                   child: IgnorePointer(
-                    child: Container(
-                      width: 4,
+                    child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: scheme.primary,
-                        borderRadius: const BorderRadius.horizontal(
-                          right: Radius.circular(4),
+                        color: Color.lerp(color, Colors.black, 0.34),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.elliptical(panel * 0.8, 72),
+                          bottomLeft: Radius.circular(Radii.l),
                         ),
                       ),
+                      child: Center(child: art),
                     ),
                   ),
                 ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Space.l,
+                    Space.xs,
+                    panel + Space.s,
+                    Space.m,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Semantics(
+                              selected: selected,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // Shrinks when large text leaves too little room.
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Row(
+                                      children: [
+                                        Text(
+                                          DexNumber.format(
+                                            item.displayNumber,
+                                            regional:
+                                                item.regionalNumber != null,
+                                          ),
+                                          style: textTheme.labelMedium
+                                              ?.copyWith(
+                                                color: on,
+                                                height: 1.1,
+                                                fontFeatures: tabularFigures,
+                                              ),
+                                        ),
+                                        FavoriteMark(
+                                          form: item.form.id,
+                                          color: on,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Text(
+                                    name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.titleMedium?.copyWith(
+                                      color: on,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          CaughtButton(form: item.form.id, color: on),
+                        ],
+                      ),
+                      if (types.isNotEmpty)
+                        TypeBadges(
+                          types,
+                          dense: true,
+                          expand: true,
+                          onColor: on,
+                        ),
+                      if (types.isEmpty || item.profile.availability.isGap)
+                        Padding(
+                          padding: const EdgeInsets.only(top: Space.xs),
+                          child: Row(
+                            children: [
+                              Icon(Icons.help_outline, size: 14, color: on),
+                              const SizedBox(width: Space.xs),
+                              Expanded(
+                                child: Text(
+                                  l10n.dataGap,
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: on,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -717,8 +788,9 @@ class _PokemonRow extends ConsumerWidget {
 }
 
 /// A Pokémon as a card in the grid: artwork on its own colour.
-class _PokemonCard extends ConsumerWidget {
-  const _PokemonCard({
+class PokemonCard extends ConsumerWidget {
+  const PokemonCard({
+    super.key,
     required this.item,
     required this.hero,
     required this.onOpen,
@@ -735,6 +807,8 @@ class _PokemonCard extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final tint = pokemonTint(ref, item.form.id, item.profile.types, scheme);
+    final color = _cardColor(context, tint);
+    final on = onTypeColor(color);
     final name = catalog.displayName(item.form)(lang);
     Widget art = FormArtwork(item.form.id, size: 112);
     if (hero) art = Hero(tag: pokemonHeroTag(item.form.id), child: art);
@@ -742,49 +816,87 @@ class _PokemonCard extends ConsumerWidget {
       child: Semantics(
         button: true,
         label: name,
-        child: TintBackdrop(
-          tint: tint,
+        child: Material(
+          color: color,
           borderRadius: BorderRadius.circular(Radii.l),
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              onTap: () => onOpen(item.form.id),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  Space.m,
-                  Space.s,
-                  Space.xs,
-                  Space.m,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        DexNumber(
-                          item.displayNumber,
-                          dense: true,
-                          regional: item.regionalNumber != null,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => onOpen(item.form.id),
+            onLongPress: () => FavoriteMark.toggle(ref, item.form.id),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(left: Space.m),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        // Shrinks when large text leaves too little room.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                            children: [
+                              Text(
+                                DexNumber.format(
+                                  item.displayNumber,
+                                  regional: item.regionalNumber != null,
+                                ),
+                                style: textTheme.labelLarge?.copyWith(
+                                  color: on,
+                                  fontFeatures: tabularFigures,
+                                ),
+                              ),
+                              FavoriteMark(form: item.form.id, color: on),
+                            ],
+                          ),
                         ),
-                        const Spacer(),
-                        CaughtButton(form: item.form.id),
-                      ],
-                    ),
-                    Expanded(child: Center(child: art)),
-                    const SizedBox(height: Space.xs),
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
                       ),
-                    ),
-                    const SizedBox(height: Space.xs),
-                    TypeBadges(item.profile.types, dense: true),
-                  ],
+                      CaughtButton(form: item.form.id, color: on),
+                    ],
+                  ),
                 ),
-              ),
+                Expanded(
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: Space.s),
+                    decoration: BoxDecoration(
+                      color: Color.lerp(color, Colors.black, 0.34),
+                      borderRadius: BorderRadius.circular(Radii.m),
+                    ),
+                    alignment: Alignment.center,
+                    child: art,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Space.m,
+                    Space.s,
+                    Space.m,
+                    Space.m,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.titleSmall?.copyWith(
+                          color: on,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: Space.xs),
+                      TypeBadges(
+                        item.profile.types,
+                        dense: true,
+                        expand: true,
+                        onColor: on,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),

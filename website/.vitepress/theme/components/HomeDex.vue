@@ -1,5 +1,25 @@
 <script setup lang="ts">
 import { withBase } from 'vitepress'
+import coverage from '../../data/coverage.json'
+import AppMock from './AppMock.vue'
+import Cards from './Cards.vue'
+import TypeCalculator from './TypeCalculator.vue'
+
+const format = (n: number) => n.toLocaleString('en')
+const numbers = [
+  [format(coverage.totals.species), 'Pokémon species'],
+  [format(coverage.totals.games), 'game versions'],
+  [format(coverage.totals.learnsets), 'learnset entries'],
+  [format(coverage.totals.encounters), 'encounters'],
+]
+const features = [
+  { icon: 'dex', title: 'Every game, exactly', text: 'Types, stats, moves and locations follow the game you play.', link: '/use/pokedex' },
+  { icon: 'page', title: 'The Pokémon page', text: 'Info, moves, gallery and your teams in four tabs.', link: '/use/pokemon-page' },
+  { icon: 'filter', title: 'Search, filter, sort', text: 'Eleven languages, favourites, presets and nine sort orders.', link: '/use/search' },
+  { icon: 'book', title: 'Reference', text: 'Items, moves, abilities, natures, type calculator, comparison.', link: '/use/reference' },
+  { icon: 'heart', title: 'Collection and teams', text: 'Per game and across games, with a team check that stays honest.', link: '/use/collection-teams' },
+  { icon: 'shield', title: 'Private by design', text: 'No account, no tracking. The standard Android app cannot even go online.', link: '/use/backup' },
+]
 
 // Opens the built-in local search (same as pressing "/" or Ctrl+K).
 function openSearch() {
@@ -66,7 +86,7 @@ const entries = [
         <p class="eyebrow">Field handbook</p>
         <h1 id="home-title">myDex</h1>
         <p class="lead">
-          Your offline Pokédex for every game. This handbook explains how to use it, how to
+          Your offline Pokédex for every game. This handbook shows what the app can do, how to
           sync your own devices and how to contribute.
         </p>
         <button class="search" type="button" @click="openSearch">
@@ -86,6 +106,13 @@ const entries = [
       </div>
     </section>
 
+    <dl class="numbers" aria-label="What the catalog contains">
+      <div v-for="[value, label] in numbers" :key="label">
+        <dt>{{ label }}</dt>
+        <dd>{{ value }}</dd>
+      </div>
+    </dl>
+
     <nav class="entries" aria-label="Where to start">
       <a v-for="e in entries" :key="e.key" class="entry" :href="withBase(e.link)">
         <span class="status" :class="e.status"><span class="dot" aria-hidden="true" />{{ e.statusText }}</span>
@@ -95,6 +122,24 @@ const entries = [
         <span class="go" aria-hidden="true">Start →</span>
       </a>
     </nav>
+
+    <section class="split" aria-labelledby="tour">
+      <div>
+        <h2 id="tour" class="title">One page per Pokémon, in its colour</h2>
+        <p class="sub">
+          Everything about a Pokémon sits behind four tabs. Tap through the sketch, then read the
+          <a :href="withBase('/use/pokemon-page')">tour of the Pokémon page</a>.
+        </p>
+        <Cards :items="features" />
+      </div>
+      <AppMock />
+    </section>
+
+    <section aria-labelledby="try">
+      <h2 id="try" class="title">Try the type calculator</h2>
+      <p class="sub">The same charts as in the app, including the rules of the older games.</p>
+      <TypeCalculator />
+    </section>
   </main>
 </template>
 
@@ -195,6 +240,7 @@ h1 {
 }
 .search:hover { border-color: var(--vp-c-brand-2); }
 .search span { flex: 1; text-align: left; }
+@media (max-width: 480px) { .search { font-size: 15px; padding: 0 12px; } .search span { white-space: nowrap; } }
 @media (max-width: 480px) { .search kbd { display: none; } }
 .search kbd {
   padding: 0 8px;
@@ -256,6 +302,23 @@ h1 {
 .offline .dot { background: var(--dex-led-green); }
 .optional .dot { background: var(--dex-lens); }
 
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 24px 0 0;
+}
+.numbers div { display: flex; flex-direction: column-reverse; padding: 14px 18px; border-radius: 18px; background: var(--dex-hinge); }
+.numbers dt { font-size: 14px; color: #d8d0ce; }
+.numbers dd { margin: 0; font-family: var(--vp-font-family-mono); font-size: 26px; line-height: 1.3; color: var(--dex-display); }
+.title { margin: 56px 0 6px; font-size: 28px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; }
+.sub { margin: 0; color: var(--vp-c-text-2); }
+.sub a { color: var(--vp-c-brand-1); text-decoration: underline; }
+.split { display: grid; gap: 24px; }
+
+@media (min-width: 960px) {
+  .split { grid-template-columns: 1fr 320px; align-items: center; gap: 40px; }
+}
 @media (min-width: 768px) {
   .casing { grid-template-columns: auto 1fr; padding: 32px; }
   .top { flex-direction: column; align-items: center; }

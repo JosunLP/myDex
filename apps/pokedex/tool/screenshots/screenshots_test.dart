@@ -10,7 +10,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +20,8 @@ import 'package:mydex_app/app/catalog_loader.dart';
 import 'package:mydex_app/app/providers.dart';
 import 'package:mydex_app/app/settings.dart';
 import 'package:mydex_app/app/speech.dart';
+import 'package:mydex_app/features/dex/dex_page.dart';
+import 'package:mydex_app/widgets/game_context_selector.dart';
 import 'package:mydex_app/widgets/search_field.dart';
 import 'package:mydex_application/mydex_application.dart';
 import 'package:mydex_catalog_store/mydex_catalog_store.dart';
@@ -145,7 +147,7 @@ Future<void> _pump(
 Future<void> _open(WidgetTester tester, String query, String name) async {
   await tester.enterText(find.byType(SearchField).first, query);
   await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(ListTile, name).first);
+  await tester.tap(find.widgetWithText(PokemonRow, name).first);
   await tester.pumpAndSettle();
 }
 
@@ -176,24 +178,33 @@ void main() {
       await _shot(tester, 'phone-dex-$suffix');
       await _open(tester, 'Glurak', 'Glurak');
       await _shot(tester, 'phone-detail-$suffix');
-      await tester.drag(
-        find.byType(CustomScrollView).last,
-        const Offset(0, -700),
-      );
-      await _shot(tester, 'phone-detail-sections-$suffix');
-      await tester.drag(
-        find.byType(CustomScrollView).last,
-        const Offset(0, -900),
-      );
-      await _shot(tester, 'phone-detail-evolution-$suffix');
-      await tester.drag(
-        find.byType(CustomScrollView).last,
-        const Offset(0, -700),
-      );
-      await _shot(tester, 'phone-detail-moves-$suffix');
+      for (final (offset, part) in const [
+        (-620.0, 'sections'),
+        (-800.0, 'stats'),
+        (-800.0, 'evolution'),
+        (-900.0, 'matchups'),
+        (-900.0, 'training'),
+      ]) {
+        await tester.drag(
+          find.byType(CustomScrollView).last,
+          Offset(0, offset),
+        );
+        await _shot(tester, 'phone-detail-$part-$suffix');
+      }
+      for (final (label, name) in const [
+        ('Attacken', 'moves'),
+        ('Galerie', 'gallery'),
+        ('Teams', 'teams'),
+      ]) {
+        await tester.tap(
+          find.descendant(of: find.byType(TabBar), matching: find.text(label)),
+        );
+        await tester.pumpAndSettle();
+        await _shot(tester, 'phone-detail-$name-$suffix');
+      }
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Spiel').first);
+      await tester.tap(find.byType(GameContextSelector).first);
       await tester.pumpAndSettle();
       await _shot(tester, 'phone-picker-$suffix');
       await tester.tapAt(const Offset(10, 10));
@@ -235,6 +246,27 @@ void main() {
       await tester.tap(find.widgetWithText(ListTile, 'Pikachu').first);
       await tester.pumpAndSettle();
       await _shot(tester, 'phone-team-$suffix');
+    });
+
+    testWidgets('phone reference $suffix', (tester) async {
+      await _pump(tester, phone, b);
+      await tester.tap(find.byIcon(Icons.menu_book_outlined).first);
+      await tester.pumpAndSettle();
+      await _shot(tester, 'phone-reference-$suffix');
+      for (final (title, name) in const [
+        ('Vergleich', 'compare'),
+        ('Typen-Rechner', 'types'),
+        ('Items', 'items'),
+        ('Wesen', 'natures'),
+      ]) {
+        final tile = find.widgetWithText(ListTile, title);
+        if (tile.evaluate().isEmpty) continue;
+        await tester.tap(tile.first);
+        await tester.pumpAndSettle();
+        await _shot(tester, 'phone-$name-$suffix');
+        await tester.tap(find.byType(BackButton).last);
+        await tester.pumpAndSettle();
+      }
     });
 
     testWidgets('phone grid $suffix', (tester) async {

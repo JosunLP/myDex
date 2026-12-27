@@ -46,12 +46,20 @@ const _physicalTypesGen1to3 = {
 };
 
 class BuildOptions {
-  const BuildOptions({required this.revision, this.speciesFilter});
+  const BuildOptions({
+    required this.revision,
+    this.speciesFilter,
+    this.rosters = const {},
+  });
 
   final String revision;
 
   /// Only these species (national numbers) – for small test catalogs.
   final Set<int>? speciesFilter;
+
+  /// Version group → forms (source IDs) in the sprite set extracted from the
+  /// game (ADR 0008, rule 5).
+  final Map<String, Set<int>> rosters;
 }
 
 class BuildReport {
@@ -175,6 +183,9 @@ class CatalogBuilder {
   final _learnsetForms = <int, Set<int>>{}; // VG → forms with learnsets
   final _usedMoves = <int, Set<int>>{}; // VG → moves
   final _items = <int, String>{};
+
+  /// Items whose source texts lost the Pokémon name they are about.
+  final _itemsWithoutText = <int>{};
   final _locations = <int, (String, int)>{}; // ID → (identifier, region)
   final _encounterForms = <int, Set<int>>{}; // VG → forms with encounters
   final _encounterEntries = <int, int>{}; // VG → count
@@ -211,6 +222,11 @@ class CatalogBuilder {
       _evolutions();
       _pokedexes();
       _dexEntries();
+      _formDexEntries();
+      _heldItems();
+      _itemPrices();
+      _formTriggers();
+      _moveMechanics();
       _descriptions(
         'move',
         'move_flavor_text',
@@ -222,6 +238,15 @@ class CatalogBuilder {
         'ability_flavor_text',
         'ability_id',
         only: _abilityGen.keys.toSet(),
+      );
+      _descriptions(
+        'item',
+        'item_flavor_text',
+        'item_id',
+        only: _items.keys.toSet()..removeAll(_itemsWithoutText),
+        // Materials and berries legitimately share one text.
+        placeholderThreshold: 1 << 30,
+        onlyChanges: true,
       );
       _coverage();
       _searchIndex();
@@ -428,6 +453,11 @@ class CatalogBuilder {
       final chain = r.optInt('evolution_chain_id');
       familyBreeds[chain] = (familyBreeds[chain] ?? false) || breeds;
     }
+    final experience = {
+      for (final r in t['experience'])
+        if (r['level'] == '100')
+          r.integer('growth_rate_id'): r.integer('experience'),
+    };
     for (final r in t['pokemon_species']) {
       final id = r.integer('id');
       _speciesGen[id] = r.integer('generation_id');
@@ -450,6 +480,7 @@ class CatalogBuilder {
         r.optInt('capture_rate'),
         r.optInt('base_happiness'),
         r.optInt('hatch_counter'),
+        experience[r.optInt('growth_rate_id')],
       ]);
     }
     final included = {
@@ -582,6 +613,9 @@ class CatalogBuilder {
       for (final r in t['item_categories'])
         r.integer('id'): pockets[r.integer('pocket_id')],
     };
+    final categories = {
+      for (final r in t['item_categories']) r.integer('id'): r['identifier']!,
+    };
     final generations = <int, int>{};
     for (final r in t['item_game_indices']) {
       final id = r.integer('item_id');
@@ -599,11 +633,15 @@ class CatalogBuilder {
         ident = '$ident--${r['id']}';
       }
       _items[r.integer('id')] = ident;
+      if (categories[r.optInt('category_id')] == 'dynamax-crystals') {
+        _itemsWithoutText.add(r.integer('id'));
+      }
       _insert('item', [
         r.integer('id'),
         ident,
         categoryPocket[r.optInt('category_id')],
         generations[r.integer('id')] ?? 0,
+        categories[r.optInt('category_id')],
       ]);
     }
     _names('item', 'item_names', 'item_id');
@@ -741,6 +779,14 @@ class CatalogBuilder {
     _isTotemForm: {'sun-moon', 'ultra-sun-ultra-moon'},
   };
 
+  /// Forms the third-generation games lack although the form is older than the
+  /// game: each game knows one Deoxys form, Speed only exists in Emerald.
+  static const _absentForms = {
+    'firered-leafgreen': {'deoxys-speed'},
+    'colosseum': {'deoxys-speed'},
+    'xd': {'deoxys-speed'},
+  };
+
   static bool _isCosplayPikachu(String id) => const {
     'pikachu-cosplay',
     'pikachu-rock-star',
@@ -792,6 +838,8 @@ class CatalogBuilder {
       final dexRoster =
           _dexRosterGroups.contains(g.id) ||
           _dexRosterGroups.contains(_expansionBase[g.id]);
+      final roster =
+          options.rosters[g.id] ?? options.rosters[_expansionBase[g.id]];
       for (final MapEntry(key: species, value: speciesForms)
           in formsOf.entries) {
         final state = <int, DataAvailability>{};
@@ -822,6 +870,21 @@ class CatalogBuilder {
           if (state[form] != DataAvailability.notResearched) return;
           state[form] = a;
           derived[rule] = (derived[rule] ?? 0) + 1;
+        }
+
+        for (final f in speciesForms) {
+          if (_absentForms[g.id]?.contains(_formIdent[f]) ?? false) {
+            set(f, DataAvailability.confirmedUnavailable, 'absent');
+          }
+          // The game's own sprite set lists every form the game knows.
+          if (roster == null) continue;
+          set(
+            f,
+            roster.contains(f)
+                ? DataAvailability.confirmedAvailable
+                : DataAvailability.confirmedUnavailable,
+            'sprites',
+          );
         }
 
         // Species in the regional Dex with only one possible form → that form.
@@ -1438,6 +1501,8 @@ class CatalogBuilder {
     String table,
     String idColumn, {
     required Set<int> only,
+    int placeholderThreshold = 12,
+    bool onlyChanges = false,
   }) {
     final rows = <(int, int, String, String)>[];
     for (final r in t[table]) {
@@ -1445,10 +1510,12 @@ class CatalogBuilder {
       final lang = languageCodes[r.integer('language_id')];
       if (lang == null || !only.contains(ref)) continue;
       final text = _clean(r['flavor_text']!, lang);
-      if (text.isEmpty) continue;
+      if (isEmptyGameText(text)) continue;
       rows.add((ref, r.integer('version_group_id'), lang, text));
     }
-    final placeholders = placeholderTexts([for (final r in rows) (r.$1, r.$4)]);
+    final placeholders = placeholderTexts([
+      for (final r in rows) (r.$1, r.$4),
+    ], threshold: placeholderThreshold);
     rows
       ..removeWhere((r) => placeholders.contains(r.$4))
       ..sort((a, b) {
@@ -1457,12 +1524,170 @@ class CatalogBuilder {
         final g = a.$2.compareTo(b.$2);
         return g != 0 ? g : a.$3.compareTo(b.$3);
       });
+    if (onlyChanges) _keepChanges(rows);
     for (final (ref, group, lang, text) in rows) {
       _insert('description', [kind, ref, group, lang, _text(text)]);
     }
     report.counts['Descriptions ($kind)'] = rows.length;
     report.counts['Placeholder texts ($kind)'] = placeholders.length;
   }
+
+  /// Drops rows that repeat the wording of the game before in that language: a
+  /// game without a row of its own uses the one before it (`descriptionFor`),
+  /// so nothing is lost.
+  void _keepChanges(List<(int, int, String, String)> rows) {
+    final byOrder = [...rows]
+      ..sort((a, b) => _groups[a.$2]!.order.compareTo(_groups[b.$2]!.order));
+    final last = <(int, String), String>{};
+    final repeated = <(int, int, String)>{};
+    for (final (ref, group, lang, text) in byOrder) {
+      if (last[(ref, lang)] == text) repeated.add((ref, group, lang));
+      last[(ref, lang)] = text;
+    }
+    rows.removeWhere((r) => repeated.contains((r.$1, r.$2, r.$3)));
+  }
+
+  /// Pokédex entries of alternate forms (Mega Evolutions, Alolan forms …).
+  void _formDexEntries() {
+    var count = 0;
+    final rows = [
+      for (final r in t['pokemon_form_flavor_text'])
+        (
+          _defaultPokemonForm[r.integer('pokemon_form_id')],
+          r.integer('version_id'),
+          languageCodes[r.integer('language_id')],
+          r['flavor_text']!,
+        ),
+    ];
+    for (final (form, version, lang, raw) in rows) {
+      if (form == null || lang == null) continue;
+      if (!_speciesIncluded(_formSpecies[form]!)) continue;
+      if (_defaultForm[_formSpecies[form]!] == form) continue;
+      final text = _clean(raw, lang);
+      if (isEmptyGameText(text)) continue;
+      _insert('form_dex_entry', [form, version, lang, _text(text)]);
+      count++;
+    }
+    report.counts['Pokédex entries of forms'] = count;
+  }
+
+  /// Items wild Pokémon hold, per game version.
+  void _heldItems() {
+    var count = 0;
+    for (final r in t['pokemon_items']) {
+      final form = r.integer('pokemon_id');
+      final item = r.integer('item_id');
+      final species = _formSpecies[form];
+      if (species == null || !_items.containsKey(item)) continue;
+      if (!_speciesIncluded(species)) continue;
+      _db.execute('INSERT OR IGNORE INTO held_item VALUES (?, ?, ?, ?)', [
+        form,
+        r.integer('version_id'),
+        item,
+        r.integer('rarity'),
+      ]);
+      count++;
+    }
+    report.counts['Held items'] = count;
+  }
+
+  void _itemPrices() {
+    final dollar = t['currencies']
+        .firstWhere((r) => r['identifier'] == 'poke-dollar')
+        .integer('id');
+    for (final r in t['item_prices']) {
+      if (r.integer('currency_id') != dollar) continue;
+      final buy = r.optInt('purchase_price'), sell = r.optInt('sell_price');
+      if (!_items.containsKey(r.integer('item_id'))) continue;
+      _insert('item_price', [
+        r.integer('item_id'),
+        r.integer('version_group_id'),
+        buy,
+        sell == null || sell == 0 ? null : sell,
+      ]);
+    }
+  }
+
+  void _formTriggers() {
+    final triggers = {
+      for (final r in t['pokemon_form_triggers'])
+        r.integer('id'): r['identifier']!,
+    };
+    for (final r in t['pokemon_form_conditions']) {
+      final form = _defaultPokemonForm[r.integer('pokemon_form_id')];
+      if (form == null || !_speciesIncluded(_formSpecies[form]!)) continue;
+      // The default form is what the Pokémon turns back into.
+      if (_defaultForm[_formSpecies[form]!] == form) continue;
+      final item = r.optInt('trigger_item_id');
+      final ability = r.optInt('trigger_ability_id');
+      final move = r.optInt('trigger_move_id');
+      _insert('form_trigger', [
+        form,
+        triggers[r.integer('form_trigger_id')],
+        _items.containsKey(item) ? item : null,
+        _abilityGen.containsKey(ability) ? ability : null,
+        _moveGen.containsKey(move) ? move : null,
+      ]);
+    }
+  }
+
+  /// Target, flags and effect values of the newest games.
+  void _moveMechanics() {
+    Map<int, String> idents(String table) => {
+      for (final r in t[table]) r.integer('id'): r['identifier']!,
+    };
+    final targets = idents('move_targets');
+    final flagIds = idents('move_flags');
+    final ailments = idents('move_meta_ailments');
+    final stats = idents('stats');
+    final flags = <int, List<String>>{};
+    for (final r in t['move_flag_map']) {
+      flags
+          .putIfAbsent(r.integer('move_id'), () => [])
+          .add(flagIds[r.integer('move_flag_id')]!);
+    }
+    final meta = {for (final r in t['move_meta']) r.integer('move_id'): r};
+    final changes = <int, List<String>>{};
+    for (final r in t['move_meta_stat_changes']) {
+      changes
+          .putIfAbsent(r.integer('move_id'), () => [])
+          .add('${stats[r.integer('stat_id')]}:${r.integer('change')}');
+    }
+    for (final id in _moveGen.keys.toList()..sort()) {
+      final m = meta[id];
+      final ailment = ailments[m?.optInt('meta_ailment_id')];
+      final move = _moveRow[id]!;
+      _insert('move_mechanics', [
+        id,
+        targets[move.optInt('target_id')],
+        (flags[id]?..sort())?.join(','),
+        m == null ? 0 : 1,
+        m?.optInt('min_hits'),
+        m?.optInt('max_hits'),
+        m?.optInt('min_turns'),
+        m?.optInt('max_turns'),
+        m?.optInt('drain') ?? 0,
+        m?.optInt('healing') ?? 0,
+        m?.optInt('crit_rate') ?? 0,
+        ailment == 'none' || ailment == 'unknown' ? null : ailment,
+        m?.optInt('ailment_chance') ?? 0,
+        m?.optInt('flinch_chance') ?? 0,
+        m?.optInt('stat_chance') ?? 0,
+        (changes[id]?..sort())?.join(',') ?? '',
+      ]);
+    }
+  }
+
+  late final Map<int, Map<String, String>> _moveRow = {
+    for (final r in t['moves']) r.integer('id'): r,
+  };
+
+  /// Source form → Pokémon, only where the form is the Pokémon's own one
+  /// (not a mere variant such as a letter of Unown).
+  late final Map<int, int> _defaultPokemonForm = {
+    for (final r in t['pokemon_forms'])
+      if (r.flag('is_default')) r.integer('id'): r.integer('pokemon_id'),
+  };
 
   /// Regional Pokédexes that only differ from their region by edition
   /// ("Original", "Updated", "Extended", "Let's Go"). Within one game there is

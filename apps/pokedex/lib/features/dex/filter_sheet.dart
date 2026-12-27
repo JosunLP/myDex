@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mydex_domain/mydex_domain.dart';
 
@@ -6,6 +6,8 @@ import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../widgets/text_input_dialog.dart';
+import '../../widgets/type_badge.dart';
+import 'dex_page.dart';
 
 /// Bar with the filter button and saved presets.
 class FilterBar extends ConsumerWidget {
@@ -32,6 +34,28 @@ class FilterBar extends ConsumerWidget {
               ),
               selected: !filter.isEmpty,
               onSelected: (_) => showFilterSheet(context),
+            ),
+          ),
+          if (ref.watch(dexQueryProvider).trim().isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(left: Space.s),
+              child: Center(child: _SortChip()),
+            ),
+          Padding(
+            padding: const EdgeInsets.only(left: Space.s),
+            child: Center(
+              child: FilterChip(
+                showCheckmark: false,
+                avatar: Icon(
+                  filter.favoritesOnly ? Icons.favorite : Icons.favorite_border,
+                  size: 18,
+                ),
+                label: Text(l10n.favorites),
+                selected: filter.favoritesOnly,
+                onSelected: (on) => ref
+                    .read(dexFilterProvider.notifier)
+                    .set(filter.copyWith(favoritesOnly: on)),
+              ),
             ),
           ),
           for (final preset in presets)
@@ -79,6 +103,107 @@ class FilterBar extends ConsumerWidget {
       ),
     );
     if (ok ?? false) await ref.read(presetsProvider.notifier).remove(preset.id);
+  }
+}
+
+String _sortName(AppLocalizations l10n, DexSort sort) => switch (sort) {
+  DexSort.number => l10n.sortNumber,
+  DexSort.name => l10n.sortName,
+  DexSort.total => l10n.statTotal,
+  DexSort.hp => l10n.statHp,
+  DexSort.attack => l10n.statAttack,
+  DexSort.defense => l10n.statDefense,
+  DexSort.specialAttack => l10n.statSpAtk,
+  DexSort.specialDefense => l10n.statSpDef,
+  DexSort.speed => l10n.statSpeed,
+};
+
+/// Shows the order of the list and opens the choice.
+class _SortChip extends ConsumerWidget {
+  const _SortChip();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final (sort, descending) = ref.watch(dexSortProvider);
+    final name = _sortName(l10n, sort);
+    final direction = descending ? l10n.sortDescending : l10n.sortAscending;
+    return Semantics(
+      label: '${l10n.sortLabel}: $name, $direction',
+      button: true,
+      onTap: () => _showSortSheet(context),
+      excludeSemantics: true,
+      child: FilterChip(
+        showCheckmark: false,
+        avatar: Icon(
+          descending ? Icons.arrow_downward : Icons.arrow_upward,
+          size: 18,
+        ),
+        label: Text(name),
+        selected: sort != DexSort.number || descending,
+        onSelected: (_) => _showSortSheet(context),
+      ),
+    );
+  }
+}
+
+Future<void> _showSortSheet(BuildContext context) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (_) => const _SortSheet(),
+);
+
+class _SortSheet extends ConsumerWidget {
+  const _SortSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final (sort, descending) = ref.watch(dexSortProvider);
+    final unified = ref.watch(gameContextProvider).ruleset.unifiedSpecial;
+    return SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.l),
+            child: Text(l10n.sortLabel, style: textTheme.titleLarge),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.l,
+              Space.xs,
+              Space.l,
+              Space.s,
+            ),
+            child: Text(l10n.sortHint, style: textTheme.bodySmall),
+          ),
+          for (final s in DexSort.values)
+            if (!(unified && s == DexSort.specialDefense))
+              ListTile(
+                selected: s == sort,
+                title: Text(
+                  unified && s == DexSort.specialAttack
+                      ? l10n.statSpecial
+                      : _sortName(l10n, s),
+                ),
+                subtitle: s == sort
+                    ? Text(
+                        descending ? l10n.sortDescending : l10n.sortAscending,
+                      )
+                    : null,
+                trailing: s == sort
+                    ? Icon(
+                        descending ? Icons.arrow_downward : Icons.arrow_upward,
+                      )
+                    : null,
+                onTap: () => ref.read(dexSortProvider.notifier).choose(s),
+              ),
+        ],
+      ),
+    );
   }
 }
 
@@ -133,10 +258,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                 children: [
                   for (final t in PokemonType.values)
                     FilterChip(
-                      avatar: CircleAvatar(
-                        backgroundColor: typeColor(t),
-                        radius: 6,
-                      ),
+                      avatar: TypeIcon(t, size: 18),
                       label: Text(l10n.typeName(t.key)),
                       selected: _filter.types.contains(t),
                       onSelected: (on) => setState(() {
@@ -207,6 +329,15 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                       ),
                     ),
                 ],
+              ),
+              const SizedBox(height: Space.s),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.favoritesOnly),
+                value: _filter.favoritesOnly,
+                onChanged: (v) => setState(
+                  () => _filter = _filter.copyWith(favoritesOnly: v),
+                ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,

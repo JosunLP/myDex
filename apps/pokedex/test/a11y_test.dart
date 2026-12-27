@@ -1,9 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mydex_app/features/dex/pokemon_detail_page.dart';
+import 'package:mydex_app/features/dex/dex_page.dart';
 import 'package:mydex_app/app/app.dart';
 import 'package:mydex_app/app/catalog_loader.dart';
 import 'package:mydex_app/app/providers.dart';
@@ -117,9 +120,34 @@ void main() {
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(SearchField), 'pikachu');
         await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(ListTile, 'Pikachu').first);
+        await tester.tap(find.widgetWithText(PokemonRow, 'Pikachu').first);
         await tester.pumpAndSettle();
         await _checkGuidelines(tester);
+
+        for (final tab in ['Attacken', 'Galerie', 'Teams']) {
+          await tester.tap(
+            find.descendant(of: find.byType(TabBar), matching: find.text(tab)),
+          );
+          await tester.pumpAndSettle();
+          await _checkGuidelines(tester);
+        }
+
+        // Everything to look up.
+        final router = GoRouter.of(
+          tester.element(find.byType(PokemonDetailView).first),
+        );
+        for (final path in [
+          '/dex/reference',
+          '/dex/reference/types?types=fire,flying',
+          '/dex/reference/items',
+          '/dex/reference/natures',
+          '/dex/compare?a=pikachu&b=charizard',
+          '/dex/item/light-ball',
+        ]) {
+          router.go(path);
+          await tester.pumpAndSettle();
+          await _checkGuidelines(tester);
+        }
 
         // Subpages under "More" and a team in the editor.
         for (final page in [

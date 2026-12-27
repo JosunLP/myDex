@@ -1,6 +1,8 @@
 # Sync two devices
 
-<Status kind="optional" /> myDex is complete without sync. Sync is for keeping your own devices
+<Status kind="optional" />
+
+myDex is complete without sync. Sync is for keeping your own devices
 in step – through a server **you** run.
 
 This guide takes you from nothing to two synced devices. The result you can check: **you mark a
@@ -18,7 +20,7 @@ Pokémon as caught on one device, and the other device shows it by itself.**
 
 | Synced | Not synced |
 |---|---|
-| Collection marks (seen, caught, shiny) | Settings (language, theme, selected game) |
+| Collection marks (seen, caught, shiny, favourite) | Settings (language, theme, selected game) |
 | Teams | The catalog (every device ships with it) |
 | Filter presets | Backups |
 

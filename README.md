@@ -21,9 +21,11 @@ unsigned). One Flutter/Dart codebase, no account, no tracking – and everything
 - **International Pokédex** with every Pokémon and its newest data – or any game with exactly its
   values: types, stats, abilities, moves, locations, evolutions.
 - **Regional Pokédexes** per game with their own order and numbers.
-- **Collection** with shiny tracking and a cross-game checklist; **teams** with stat calculation,
-  validation and type analysis.
-- Search in eleven languages, UI in five, read-aloud, encrypted backups.
+- **Items, moves, abilities and natures** to look up, a **type calculator** for every era and a
+  **comparison** of two Pokémon.
+- **Collection** with shiny tracking, favourites and a cross-game checklist; **teams** with stat
+  calculation, validation and type analysis.
+- Search in eleven languages, sorting by any base stat, UI in five, read-aloud, encrypted backups.
 - Optional: **sync** between your devices through your own server (end-to-end encrypted, manual or
   automatic) and a **stream overlay** for OBS.
 
@@ -58,7 +60,7 @@ Details – what is implemented, checked on a device and available as a package 
 
 ```sh
 git clone https://github.com/JosunLP/myDex.git && cd myDex
-flutter pub get                       # Flutter 3.47.8
+flutter pub get                       # Flutter 3.50.4
 (cd packages/domain && dart test)     # first green test
 cd apps/pokedex && flutter run -d linux
 ```

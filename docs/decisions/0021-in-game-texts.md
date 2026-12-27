@@ -15,14 +15,15 @@ asked for the entries on 2026-12-22, read aloud directly after name and category
 - **Scope (catalog schema 7):** Pokédex entries per species and game, descriptions of moves and
   abilities per version group, category (“Mouse Pokémon”), and profile data (height, weight,
   gender ratio, egg groups, egg cycles, catch rate, base friendship, EV yield). Identical texts
-  are stored once. Item texts are not imported: there is no item page and many are placeholders.
+  are stored once. Since schema 8 also item descriptions; empty and placeholder texts are dropped.
 - **Which Pokédex entry:** the selected game's own, for an expansion its base game's, otherwise
   the **newest existing one**. The International Pokédex always uses the newest. An entry in the
   data language wins over a newer one that is not translated. The page names the source game and
   says when the selected game has no entry of its own; all entries can be expanded.
 - **Which description:** the newest one that is not newer than the selected game, because it
   explains the rules of that game; before the first one, the earliest.
-- **Forms:** the source has entries per species only. Pages of other forms say so.
+- **Forms:** most entries belong to a species; pages of other forms say so. Since schema 8 the
+  entries the source has for single forms (English only) are shown on the page of that form.
 - **Cleaning (`game_text.dart`):** the source keeps the line and page breaks of the game screens.
   The pipeline removes them, soft hyphens and Japanese reading aids. Whether a hyphen at a line
   break belongs to the word is decided by the vocabulary of all texts of that language. Nothing is

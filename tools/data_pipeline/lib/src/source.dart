@@ -17,6 +17,7 @@ const requiredTables = [
   'abilities',
   'ability_flavor_text',
   'ability_names',
+  'currencies',
   'egg_group_prose',
   'egg_groups',
   'encounter_condition_value_map',
@@ -27,10 +28,13 @@ const requiredTables = [
   'encounter_slots',
   'encounters',
   'evolution_triggers',
+  'experience',
   'item_categories',
+  'item_flavor_text',
   'item_game_indices',
   'item_names',
   'item_pockets',
+  'item_prices',
   'items',
   'languages',
   'location_area_prose',
@@ -39,8 +43,14 @@ const requiredTables = [
   'locations',
   'machines',
   'move_changelog',
+  'move_flag_map',
+  'move_flags',
   'move_flavor_text',
+  'move_meta',
+  'move_meta_ailments',
+  'move_meta_stat_changes',
   'move_names',
+  'move_targets',
   'moves',
   'nature_names',
   'natures',
@@ -53,8 +63,12 @@ const requiredTables = [
   'pokemon_egg_groups',
   'pokemon_dex_numbers',
   'pokemon_evolution',
+  'pokemon_form_conditions',
+  'pokemon_form_flavor_text',
   'pokemon_form_names',
+  'pokemon_form_triggers',
   'pokemon_forms',
+  'pokemon_items',
   'pokemon_move_methods',
   'pokemon_moves',
   'pokemon_species',
@@ -133,4 +147,17 @@ void writeSourceManifest(File file, Map<String, String> hashes) {
   file.writeAsStringSync(
     '${const JsonEncoder.withIndent('  ').convert({'source': pokeApiRepository, 'commit': pokeApiCommit, 'license': 'BSD-3-Clause (code/database); trademarks belong to their owners', 'files': sorted})}\n',
   );
+}
+
+/// Forms per version group in the sprite sets extracted from the games
+/// (`data/source_manifests/sprite_rosters.json`).
+Map<String, Set<int>> readSpriteRosters(File file) {
+  final j = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+  return {
+    for (final MapEntry(:key, :value)
+        in (j['games']! as Map<String, Object?>).entries)
+      key: {
+        ...((value! as Map<String, Object?>)['forms']! as List).cast<int>(),
+      },
+  };
 }

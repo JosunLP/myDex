@@ -1,30 +1,43 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mydex_application/mydex_application.dart';
 import 'package:mydex_domain/mydex_domain.dart';
 
 import '../../app/providers.dart';
+import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../widgets/move_row.dart';
 import 'detail_sections.dart';
 
 /// Learnable moves of a form in the selected game, grouped by method.
-class LearnsetSection extends ConsumerWidget {
+class LearnsetSection extends ConsumerStatefulWidget {
   const LearnsetSection({super.key, required this.form});
 
   final FormId form;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LearnsetSection> createState() => _LearnsetSectionState();
+}
+
+class _LearnsetSectionState extends ConsumerState<LearnsetSection> {
+  static const _inherited = 'pre-evolution';
+
+  /// Chosen way of learning; `null` = the first one there is.
+  String? _method;
+
+  @override
+  Widget build(BuildContext context) {
+    final form = widget.form;
     final l10n = AppLocalizations.of(context);
     final ctx = ref.watch(gameContextProvider);
     final details = ref.watch(catalogDetailsProvider);
     final catalog = ref.watch(readyCatalogProvider);
     final lang = dataLanguageOf(context, ref);
     final entries = details.learnset(form, ctx.versionGroupId);
-    if (entries.isEmpty) return Text(l10n.noLearnset);
+    if (entries.isEmpty) {
+      return DetailSection(child: Text(l10n.noLearnset));
+    }
 
     // Groups in a fixed order; special methods separated by source key.
     final groups = <String, List<LearnsetEntry>>{};
@@ -78,61 +91,70 @@ class LearnsetSection extends ConsumerWidget {
           catalog.moves[b.key]?.name(lang) ?? b.key.value,
         ),
       );
-    final first = groups.keys.first;
+    final methods = [
+      ...groups.keys,
+      if (inheritedSorted.isNotEmpty) _inherited,
+    ];
+    final method = methods.contains(_method) ? _method! : methods.first;
     final source = NationalDex.isNational(ctx.versionId)
         ? details.newestLearnsetGroups()[form]
         : null;
+    final rows = method == _inherited
+        ? [
+            for (final MapEntry(key: move, value: from) in inheritedSorted)
+              (move, catalog.displayName(catalog.forms[from]!)(lang)),
+          ]
+        : [for (final e in groups[method]!) (e.move, leading(e))];
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (source != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: Space.s),
-            child: InfoPill(
-              icon: Icons.history_rounded,
-              text: l10n.learnsetAsOf(
-                catalog.versionGroups[source]?.name(lang) ?? source.value,
+            padding: const EdgeInsets.only(top: Space.m),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: InfoPill(
+                icon: Icons.history_rounded,
+                text: l10n.learnsetAsOf(
+                  catalog.versionGroups[source]?.name(lang) ?? source.value,
+                ),
               ),
             ),
           ),
-        for (final MapEntry(key: key, value: list) in groups.entries)
-          ExpansionTile(
-            key: PageStorageKey('learnset-$key'),
-            tilePadding: EdgeInsets.zero,
-            initiallyExpanded: key == first,
-            title: Text('${title(key)} (${list.length})'),
-            children: [
-              for (final e in list)
-                MoveRow(
-                  leading: leading(e),
-                  name: catalog.moves[e.move]?.name(lang) ?? e.move.value,
-                  profile: details.moveProfile(e.move, ctx.versionGroupId),
-                  onTap: () => context.push(
-                    '/dex/move/${Uri.encodeComponent(e.move.value)}',
-                  ),
+        const SizedBox(height: Space.s),
+        Wrap(
+          spacing: Space.s,
+          children: [
+            for (final m in methods)
+              ChoiceChip(
+                showCheckmark: false,
+                label: Text(
+                  m == _inherited
+                      ? '${l10n.learnPreEvolution} (${inheritedSorted.length})'
+                      : '${title(m)} (${groups[m]!.length})',
                 ),
-            ],
-          ),
-        if (inheritedSorted.isNotEmpty)
-          ExpansionTile(
-            key: const PageStorageKey('learnset-pre-evolution'),
-            tilePadding: EdgeInsets.zero,
-            title: Text(
-              '${l10n.learnPreEvolution} (${inheritedSorted.length})',
-            ),
+                selected: m == method,
+                onSelected: (_) => setState(() => _method = m),
+              ),
+          ],
+        ),
+        DetailSection(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final MapEntry(key: move, value: source) in inheritedSorted)
+              for (final (i, (move, text)) in rows.indexed) ...[
+                if (i > 0) const Divider(),
                 MoveRow(
-                  leading: catalog.displayName(catalog.forms[source]!)(lang),
+                  leading: text,
                   name: catalog.moves[move]?.name(lang) ?? move.value,
                   profile: details.moveProfile(move, ctx.versionGroupId),
-                  onTap: () => context.push(
-                    '/dex/move/${Uri.encodeComponent(move.value)}',
-                  ),
+                  onTap: () => openMove(context, move),
                 ),
+              ],
             ],
           ),
+        ),
       ],
     );
   }

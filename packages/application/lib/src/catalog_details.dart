@@ -120,6 +120,41 @@ abstract interface class CatalogDetails {
   /// In-game descriptions of an ability, chronologically.
   List<GameDescription> abilityDescriptions(AbilityId ability);
 
+  /// In-game descriptions of an item, chronologically. A game that repeats
+  /// the wording of the one before has no entry of its own.
+  List<GameDescription> itemDescriptions(ItemId item);
+
+  /// Known prices of an item, chronologically.
+  List<ItemPrice> itemPrices(ItemId item);
+
+  /// Items wild Pokémon of a form hold in a game version.
+  List<HeldItem> heldItemsOf(FormId form, GameVersionId version);
+
+  /// Newest game version with data on held items of a form.
+  GameVersionId? newestHeldItemVersion(FormId form);
+
+  /// Wild Pokémon that hold an item, with their best chance, in the version
+  /// or – for the International Pokédex – in any game.
+  List<HeldItem> holdersOf(ItemId item, GameVersionId version);
+
+  /// Whether there is any data on held items for this game version.
+  bool hasHeldItemData(GameVersionId version);
+
+  /// Move of a machine per version group, chronologically.
+  List<(VersionGroupId, MoveId)> machineMoves(ItemId item);
+
+  /// `null` for unknown moves.
+  MoveMechanics? moveMechanics(MoveId move);
+
+  /// What turns a Pokémon into [form]; empty for permanent forms.
+  List<FormTrigger> formTriggers(FormId form);
+
+  /// Forms an item leads to (e.g. by a Mega Stone).
+  List<FormTrigger> formsOfItem(ItemId item);
+
+  /// Pokédex entries of an alternate form itself, chronologically.
+  List<DexEntry> formDexEntries(FormId form);
+
   /// Full-text search over moves, abilities and items.
   List<EntityHit> searchEntities(String query, {int limit = 30});
 

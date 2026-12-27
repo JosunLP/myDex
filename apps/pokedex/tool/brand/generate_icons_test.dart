@@ -5,7 +5,7 @@
 // Then run `python3 tool/brand/finalize_icons.py` (Windows .ico, opaque iOS
 // icons).
 // The output is committed; rerun after changing `lib/brand/brand_mark.dart`.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mydex_app/app/theme.dart';
 import 'package:mydex_app/brand/brand_mark.dart';

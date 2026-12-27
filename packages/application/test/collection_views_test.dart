@@ -9,6 +9,7 @@ void main() {
     int gen,
     List<PokemonType> types, {
     bool isDefault = true,
+    BaseStats? stats,
   }) => PokemonListItem(
     form: PokemonForm(
       id: FormId(id),
@@ -25,6 +26,7 @@ void main() {
     profile: FormGameProfile(
       availability: DataAvailability.confirmedAvailable,
       types: types,
+      baseStats: stats,
     ),
   );
   final items = [
@@ -56,6 +58,57 @@ void main() {
     ))
       i.form.id.value,
   ];
+
+  test('favourites come from the global mark, whatever the game', () {
+    final marked = favoriteKey(const FormId('torchic'));
+    expect(
+      [
+        for (final i in applyDexFilter(
+          items,
+          const DexFilter(favoritesOnly: true),
+          collection: {
+            ...collection,
+            marked: CollectionEntry(
+              key: marked,
+              updatedAt: at,
+            ).withFavorite(true, at),
+          },
+          scope: scope,
+        ))
+          i.form.id.value,
+      ],
+      ['torchic'],
+    );
+  });
+
+  test('sorting: name, stats, reversed; gaps stay at the end', () {
+    BaseStats stats(int speed) => BaseStats(
+      hp: 50,
+      attack: 50,
+      defense: 50,
+      specialAttack: 50,
+      specialDefense: 50,
+      speed: speed,
+    );
+    final list = [
+      item('b', 1, const [], stats: stats(60)),
+      item('gap', 1, const []),
+      item('Ä', 1, const [], stats: stats(90)),
+      item('c', 1, const [], stats: stats(60)),
+    ];
+    String sorted(DexSort sort, {bool descending = false}) => sortDex(
+      list,
+      sort,
+      descending: descending,
+      nameOf: (i) => i.form.id.value,
+    ).map((i) => i.form.id.value).join(' ');
+    expect(sorted(DexSort.number), 'b gap Ä c');
+    expect(sorted(DexSort.number, descending: true), 'c Ä gap b');
+    expect(sorted(DexSort.name), 'Ä b c gap');
+    // Equal values keep the order of the numbers in both directions.
+    expect(sorted(DexSort.speed, descending: true), 'Ä b c gap');
+    expect(sorted(DexSort.total), 'b c Ä gap');
+  });
 
   test('type filter: contains any or all types', () {
     expect(ids(const DexFilter(types: {PokemonType.fire})), [

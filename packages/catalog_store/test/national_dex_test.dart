@@ -225,8 +225,13 @@ void main() {
         reason: 'a core-series learnset with level-up moves',
       );
       final order = catalog.versionGroups[source]!.order;
+      // Expansions only repeat the learnsets of their base game.
+      final expansions = {
+        for (final v in catalog.versions)
+          if (v.baseVersionId != null) v.versionGroupId,
+      };
       for (final g in catalog.versionGroups.values) {
-        if (g.order > order) {
+        if (g.order > order && !expansions.contains(g.id)) {
           expect(
             details
                 .learnset(const FormId('pikachu'), g.id)
