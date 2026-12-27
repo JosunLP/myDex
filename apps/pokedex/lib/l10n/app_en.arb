@@ -1526,8 +1526,6 @@
     }
   },
   "formDexEntry": "Entry of this form",
-  "profileExperience": "Experience to Lv. 100",
-  "statRange": "Stats in battle",
   "statRangeHint": "Lowest and highest possible value without items and battle effects.",
   "statRangeLevel": "Lv. {level}",
   "@statRangeLevel": {
@@ -1600,5 +1598,106 @@
   "helpItemsTitle": "Items",
   "helpItemsBody": "You find items through the Dex search or under “Reference”. The page of an item shows its description from the selected game, recorded prices, wild Pokémon that hold it, evolutions and forms it triggers and, for machines, the move. The data source knows held items only for some of the games; missing information is marked as a gap.",
   "helpToolsTitle": "Reference and comparison",
-  "helpToolsBody": "The book icon in the Dex opens the reference: all items, moves and abilities, a type calculator with the rules of the selected game, the natures and the comparison of two Pokémon. You can also start a comparison directly at the base stats of a Pokémon."
+  "helpToolsBody": "The book icon in the Dex opens the reference: all items, moves and abilities, a type calculator with the rules of the selected game, the natures and the comparison of two Pokémon. You can also start a comparison directly at the base stats of a Pokémon.",
+  "favorite": "Favourite",
+  "favoritesOnly": "Favourites only",
+  "markFavorite": "Mark as favourite",
+  "sortLabel": "Sort order",
+  "sortHint": "Choose again to reverse the order.",
+  "sortNumber": "Number",
+  "sortName": "Name",
+  "sortAscending": "ascending",
+  "sortDescending": "descending",
+  "tabInfo": "Info",
+  "tabMoves": "Moves",
+  "tabGallery": "Gallery",
+  "tabTeams": "Teams",
+  "statModeBase": "Base",
+  "statModeMin": "Min.",
+  "statModeMax": "Max.",
+  "matchupNormal": "Normal damage from",
+  "matchupVeryWeak": "Very weak to",
+  "matchupVeryResist": "Very resistant to",
+  "matchupFactor": "{factor} damage",
+  "@matchupFactor": {
+    "placeholders": {
+      "factor": {
+        "type": "String"
+      }
+    }
+  },
+  "matchupOpenTool": "Open in the type calculator",
+  "sectionTraining": "Training",
+  "sectionBreeding": "Breeding",
+  "profileGrowth": "Growth rate",
+  "growthRate": "{key, select, e600000{Erratic} e800000{Fast} e1000000{Medium fast} e1059860{Medium slow} e1250000{Slow} e1640000{Fluctuating} other{—}}",
+  "@growthRate": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "growthPoints": "{points} Exp. to Lv. 100",
+  "@growthPoints": {
+    "placeholders": {
+      "points": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "captureChance": "≈ {chance}% with a Poké Ball at full HP",
+  "@captureChance": {
+    "placeholders": {
+      "chance": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "genderMale": "{percent}% male",
+  "@genderMale": {
+    "placeholders": {
+      "percent": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "genderFemale": "{percent}% female",
+  "@genderFemale": {
+    "placeholders": {
+      "percent": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nextPokemonNamed": "Next: {name}",
+  "@nextPokemonNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamsWithPokemon": "Teams with this Pokémon",
+  "pokemonInNoTeam": "This Pokémon is not in a team yet",
+  "pokemonInNoTeamHint": "Add it to a team to start planning.",
+  "addToTeam": "Add to a team",
+  "addToNewTeam": "New team with this Pokémon",
+  "teamFull": "Full",
+  "teamSlots": "{used} of {size} slots",
+  "@teamSlots": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "favorites": "Favourites"
 }

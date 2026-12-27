@@ -58,7 +58,7 @@ Details – what is implemented, checked on a device and available as a package 
 
 ```sh
 git clone https://github.com/JosunLP/myDex.git && cd myDex
-flutter pub get                       # Flutter 3.47.8
+flutter pub get                       # Flutter 3.50.4
 (cd packages/domain && dart test)     # first green test
 cd apps/pokedex && flutter run -d linux
 ```

@@ -116,7 +116,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
       appBar: AppBar(
         title: Text(l10n.compareTitle),
         actions: const [
-          Flexible(child: GameContextSelector()),
+          Flexible(child: GameContextSelector(compact: true)),
           SizedBox(width: Space.s),
         ],
       ),
@@ -190,6 +190,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
                             : TypeMatchups(
                                 types: d.profile.types,
                                 era: ctx.ruleset.typeChartEra,
+                                showNeutral: false,
                               ),
                       ),
                     ),

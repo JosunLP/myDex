@@ -111,7 +111,16 @@ GoRouter buildRouter({String initialLocation = '/dex'}) => GoRouter(
                     ),
                     GoRoute(
                       path: 'types',
-                      builder: (_, _) => const TypeToolPage(),
+                      builder: (context, state) => TypeToolPage(
+                        initial: [
+                          for (final key
+                              in (state.uri.queryParameters['types'] ?? '')
+                                  .split(','))
+                            ?PokemonType.values
+                                .where((t) => t.key == key)
+                                .firstOrNull,
+                        ],
+                      ),
                     ),
                     GoRoute(
                       path: 'natures',

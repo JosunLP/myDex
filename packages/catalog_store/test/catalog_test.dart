@@ -371,13 +371,11 @@ void main() {
   });
 
   group('Items, move mechanics and form triggers', () {
-    const leftovers = ItemId('leftovers');
-
     test('item texts, prices and holders', () {
       final texts = details.itemDescriptions(const ItemId('light-ball'));
       expect(texts, isNotEmpty);
       expect(texts.last.text.has('de'), isTrue);
-      final prices = details.itemPrices(const ItemId('poke-ball'));
+      final prices = details.itemPrices(const ItemId('great-ball'));
       expect(prices, isNotEmpty);
       expect(prices.every((p) => (p.buy ?? 0) > 0), isTrue);
       final order = [
@@ -387,9 +385,9 @@ void main() {
       expect(details.itemDescriptions(const ItemId('?')), isEmpty);
       expect(
         details
-            .holdersOf(leftovers, const GameVersionId('black'))
+            .holdersOf(const ItemId('light-ball'), const GameVersionId('black'))
             .map((h) => h.form.value),
-        contains('munchlax'),
+        contains('pikachu'),
       );
     });
 

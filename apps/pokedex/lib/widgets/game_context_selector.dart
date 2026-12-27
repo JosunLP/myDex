@@ -26,10 +26,18 @@ Color generationColor(int generation) => switch (generation) {
 /// The global Pokédex/game picker as a compact pill – the context is always
 /// visible and one tap away.
 class GameContextSelector extends ConsumerWidget {
-  const GameContextSelector({super.key, this.expanded = false});
+  const GameContextSelector({
+    super.key,
+    this.expanded = false,
+    this.compact = false,
+  });
 
   /// Fills the available width (sidebar) instead of hugging its content.
   final bool expanded;
+
+  /// Only the symbol, where a title needs the room; screen readers still
+  /// hear the game.
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -47,20 +55,22 @@ class GameContextSelector extends ConsumerWidget {
           size: 18,
           color: national ? scheme.primary : generationColor(ctx.generation),
         ),
-        const SizedBox(width: Space.s),
-        Flexible(
-          fit: expanded ? FlexFit.tight : FlexFit.loose,
-          child: AnimatedSwitcher(
-            duration: Motion.of(context, Motion.short),
-            child: Text(
-              name,
-              key: ValueKey(name),
-              maxLines: expanded ? 2 : 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelLarge,
+        if (!compact) ...[
+          const SizedBox(width: Space.s),
+          Flexible(
+            fit: expanded ? FlexFit.tight : FlexFit.loose,
+            child: AnimatedSwitcher(
+              duration: Motion.of(context, Motion.short),
+              child: Text(
+                name,
+                key: ValueKey(name),
+                maxLines: expanded ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
             ),
           ),
-        ),
+        ],
         const SizedBox(width: Space.xs),
         Icon(Icons.expand_more, size: 20, color: scheme.onSurfaceVariant),
       ],
@@ -249,41 +259,31 @@ class _GamePickerState extends ConsumerState<_GamePicker> {
       for (final MapEntry(key: gen, value: versions)
           in byGeneration.entries) ...[
         SliverToBoxAdapter(child: header(l10n.generationLabel(gen))),
-        SliverList.builder(
-          itemCount: versions.length,
-          itemBuilder: (context, i) {
-            final v = versions[i];
-            final group = catalog.versionGroups[v.versionGroupId]!;
-            final selected = v.id == ctx.versionId;
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.s),
-              child: ListTile(
-                selected: selected,
-                onTap: () => _choose(v.id),
-                leading: Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: generationColor(gen).withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(Radii.s),
-                  ),
-                  child: Icon(
-                    Icons.videogame_asset_outlined,
-                    size: 20,
-                    color: generationColor(gen),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.l),
+          sliver: SliverList.list(
+            children: [
+              for (final pair in _editions(versions))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Space.s),
+                  child: _GameRow(
+                    children: [
+                      for (final v in pair)
+                        GameTile(
+                          version: v,
+                          name: v.name(lang),
+                          hint: catalog.versionGroups[v.versionGroupId]!.hasData
+                              ? null
+                              : l10n.noGameData,
+                          generation: gen,
+                          selected: v.id == ctx.versionId,
+                          onTap: () => _choose(v.id),
+                        ),
+                    ],
                   ),
                 ),
-                title: Text(v.name(lang)),
-                subtitle: group.hasData ? null : Text(l10n.noGameData),
-                trailing: AnimatedOpacity(
-                  opacity: selected ? 1 : 0,
-                  duration: Motion.of(context, Motion.short),
-                  child: Icon(Icons.check_circle, color: scheme.primary),
-                ),
-              ),
-            );
-          },
+            ],
+          ),
         ),
       ],
       if (q.isNotEmpty &&
@@ -302,6 +302,173 @@ class _GamePickerState extends ConsumerState<_GamePicker> {
       key: gamePickerKey,
       type: MaterialType.transparency,
       child: CustomScrollView(controller: widget.controller, slivers: slivers),
+    );
+  }
+}
+
+/// Games that came out together stay together, in the order of the source.
+List<List<GameVersion>> _editions(List<GameVersion> newestFirst) {
+  final groups = <VersionGroupId, List<GameVersion>>{};
+  for (final v in newestFirst) {
+    groups.putIfAbsent(v.versionGroupId, () => []).insert(0, v);
+  }
+  // Add-ons in the order of their games ("the-teal-mask-scarlet" of
+  // "scarlet"), whatever their order in the source.
+  final ids = [for (final v in newestFirst.reversed) v.id.value];
+  int base(GameVersion v) =>
+      ids.indexWhere((id) => v.id.value == id || v.id.value.endsWith('-$id'));
+  for (final pair in groups.values) {
+    if (pair.every((v) => v.id.value.startsWith('the-'))) {
+      pair.sort((a, b) => base(a).compareTo(base(b)));
+    }
+  }
+  return groups.values.toList();
+}
+
+/// Editions side by side; below each other when names need the room.
+class _GameRow extends StatelessWidget {
+  const _GameRow({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final needed = MediaQuery.textScalerOf(context).scale(150);
+      if (constraints.maxWidth / children.length < needed) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Space.s,
+          children: children,
+        );
+      }
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Space.s,
+          children: [for (final c in children) Expanded(child: c)],
+        ),
+      );
+    },
+  );
+}
+
+/// Colour that recalls the name of an edition; games without a colour in
+/// their name take the one of their generation.
+Color gameColor(GameVersionId id, int generation) => switch (id.value) {
+  'red' || 'red-japan' => const Color(0xFFB3302E),
+  'green-japan' || 'leafgreen' => const Color(0xFF3F8A3C),
+  'blue' || 'blue-japan' => const Color(0xFF2F5DB0),
+  'yellow' || 'lets-go-pikachu' => const Color(0xFFE0B820),
+  'lets-go-eevee' => const Color(0xFF9A6334),
+  'gold' || 'heartgold' => const Color(0xFFC79A2B),
+  'silver' || 'soulsilver' => const Color(0xFF8E99A6),
+  'crystal' => const Color(0xFF5DAFC4),
+  'ruby' || 'omega-ruby' => const Color(0xFFA32638),
+  'sapphire' || 'alpha-sapphire' => const Color(0xFF26509C),
+  'emerald' => const Color(0xFF1F8A5B),
+  'firered' => const Color(0xFFCB4A25),
+  'colosseum' => const Color(0xFF7D6A4A),
+  'xd' => const Color(0xFF5B4A7C),
+  'diamond' || 'brilliant-diamond' => const Color(0xFF5B94C4),
+  'pearl' || 'shining-pearl' => const Color(0xFFC98AA4),
+  'platinum' => const Color(0xFF7C8088),
+  'black' || 'black-2' => const Color(0xFF34373D),
+  'white' || 'white-2' => const Color(0xFFD9DBE0),
+  'x' => const Color(0xFF31639C),
+  'y' => const Color(0xFFB03A48),
+  'sun' || 'ultra-sun' => const Color(0xFFD9822B),
+  'moon' || 'ultra-moon' => const Color(0xFF5A4C9C),
+  'sword' ||
+  'the-isle-of-armor-sword' ||
+  'the-crown-tundra-sword' => const Color(0xFF2E93B8),
+  'shield' ||
+  'the-isle-of-armor-shield' ||
+  'the-crown-tundra-shield' => const Color(0xFFB0305C),
+  'legends-arceus' => const Color(0xFF6E8C9C),
+  'scarlet' ||
+  'the-teal-mask-scarlet' ||
+  'the-indigo-disk-scarlet' => const Color(0xFFC2371F),
+  'violet' ||
+  'the-teal-mask-violet' ||
+  'the-indigo-disk-violet' => const Color(0xFF6B3FA0),
+  'legends-za' || 'mega-dimension' => const Color(0xFF3E7D55),
+  _ => generationColor(generation),
+};
+
+/// A game in the picker, in the colour of its edition.
+class GameTile extends StatelessWidget {
+  const GameTile({
+    super.key,
+    required this.version,
+    required this.name,
+    required this.generation,
+    required this.selected,
+    required this.onTap,
+    this.hint,
+  });
+
+  final GameVersion version;
+  final String name;
+  final String? hint;
+  final int generation;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final color = gameColor(version.id, generation);
+    final on = onTypeColor(color);
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: color,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.l),
+          side: selected
+              ? BorderSide(color: scheme.onSurface, width: 3)
+              : BorderSide(color: scheme.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.l,
+              vertical: Space.s,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: textTheme.titleSmall?.copyWith(
+                          color: on,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      if (hint != null)
+                        Text(
+                          hint!,
+                          style: textTheme.bodySmall?.copyWith(color: on),
+                        ),
+                    ],
+                  ),
+                ),
+                if (selected) Icon(Icons.check_circle, color: on),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -337,7 +504,14 @@ class _NationalCard extends StatelessWidget {
             end: Alignment.bottomRight,
             colors: selected
                 ? [DexColors.red, DexColors.redDark]
-                : [scheme.surfaceContainerHigh, scheme.surfaceContainerHigh],
+                : [
+                    Color.lerp(
+                      scheme.surfaceContainerHigh,
+                      DexColors.red,
+                      0.2,
+                    )!,
+                    scheme.surfaceContainerHigh,
+                  ],
           ),
         ),
         child: Material(

@@ -8,6 +8,7 @@ import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../widgets/icon_badge.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/search_field.dart';
 import '../../widgets/stat_bars.dart';
@@ -20,7 +21,6 @@ class ReferencePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final entries = [
       (
@@ -28,36 +28,42 @@ class ReferencePage extends StatelessWidget {
         l10n.compareTitle,
         l10n.compareHint,
         'compare',
+        BadgeColors.violet,
       ),
       (
         Icons.shield_outlined,
         l10n.typeToolTitle,
         l10n.typeToolHint,
         'reference/types',
+        BadgeColors.teal,
       ),
       (
         Icons.backpack_outlined,
         l10n.lexiconItems,
         l10n.lexiconItemsHint,
         'reference/items',
+        BadgeColors.amber,
       ),
       (
         Icons.flash_on_outlined,
         l10n.searchMoves,
         l10n.lexiconMovesHint,
         'reference/moves',
+        BadgeColors.red,
       ),
       (
         Icons.bolt,
         l10n.searchAbilities,
         l10n.lexiconAbilitiesHint,
         'reference/abilities',
+        BadgeColors.blue,
       ),
       (
         Icons.psychology_outlined,
         l10n.naturesTitle,
         l10n.naturesHint,
         'reference/natures',
+        BadgeColors.pink,
       ),
     ];
     return Scaffold(
@@ -71,7 +77,7 @@ class ReferencePage extends StatelessWidget {
                 constraints: const BoxConstraints(maxWidth: 760),
                 child: Column(
                   children: [
-                    for (final (i, (icon, title, hint, path))
+                    for (final (i, (icon, title, hint, path, color))
                         in entries.indexed)
                       Entrance(
                         index: i,
@@ -84,18 +90,7 @@ class ReferencePage extends StatelessWidget {
                                 horizontal: Space.l,
                                 vertical: Space.s,
                               ),
-                              leading: Container(
-                                width: 48,
-                                height: 48,
-                                decoration: BoxDecoration(
-                                  color: scheme.primaryContainer,
-                                  borderRadius: BorderRadius.circular(Radii.m),
-                                ),
-                                child: Icon(
-                                  icon,
-                                  color: scheme.onPrimaryContainer,
-                                ),
-                              ),
+                              leading: IconBadge(icon, color: color, size: 48),
                               title: Text(title, style: textTheme.titleMedium),
                               subtitle: Text(hint),
                               trailing: const Icon(Icons.chevron_right),

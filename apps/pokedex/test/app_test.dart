@@ -7,6 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mydex_app/features/reference/compare_page.dart';
+import 'package:mydex_app/features/dex/profile_section.dart';
+import 'package:mydex_app/features/dex/item_page.dart';
+import 'package:mydex_app/features/dex/filter_sheet.dart';
+import 'package:mydex_app/app/theme.dart';
+import 'package:mydex_app/features/dex/dex_page.dart';
 import 'package:mydex_app/app/app.dart';
 import 'package:mydex_app/app/backup_files.dart';
 import 'package:mydex_app/app/catalog_loader.dart';
@@ -242,7 +248,7 @@ Future<void> _selectGame(WidgetTester tester, String name) async {
           of: picker,
           matching: find.ancestor(
             of: find.text(name),
-            matching: find.byType(ListTile),
+            matching: find.byType(GameTile),
           ),
         )
         .first,
@@ -257,6 +263,14 @@ Finder _detailScrollable() => find
       matching: find.byType(Scrollable),
     )
     .first;
+
+/// Opens a tab of the visible Pokémon detail.
+Future<void> _openTab(WidgetTester tester, String label) async {
+  await tester.tap(
+    find.descendant(of: find.byType(TabBar), matching: find.text(label)),
+  );
+  await tester.pumpAndSettle();
+}
 
 Future<void> _search(WidgetTester tester, String query) async {
   await tester.enterText(find.byType(SearchField), query);
@@ -322,9 +336,9 @@ void main() {
     expect(find.text('Glurak'), findsOneWidget);
     expect(find.text('Pikachu'), findsNothing);
 
-    await tester.tap(find.widgetWithText(ListTile, 'Glurak'));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Glurak'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilterChip, 'Gefangen'));
+    await tester.tap(find.text('Gefangen'));
     await tester.pumpAndSettle();
 
     final container = ProviderScope.containerOf(
@@ -345,7 +359,7 @@ void main() {
       // Clefairy is not in the roster of Champions (newest game).
       await _selectGame(tester, 'Rot');
       await _search(tester, 'Piepi');
-      await tester.tap(find.widgetWithText(ListTile, 'Piepi'));
+      await tester.tap(find.widgetWithText(PokemonRow, 'Piepi'));
       await tester.pumpAndSettle();
 
       await _selectGame(tester, 'Rot');
@@ -367,8 +381,9 @@ void main() {
     await _pump(tester, const Size(500, 1400));
     await _selectGame(tester, 'Rot');
     await _search(tester, 'Pikachu');
-    await tester.tap(find.widgetWithText(ListTile, 'Pikachu'));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Pikachu'));
     await tester.pumpAndSettle();
+    await _openTab(tester, 'Attacken');
 
     final scrollable = _detailScrollable();
     await tester.scrollUntilVisible(
@@ -414,7 +429,7 @@ void main() {
 
     await _selectGame(tester, 'Rot');
     await _search(tester, 'Evoli');
-    await tester.tap(find.widgetWithText(ListTile, 'Evoli'));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Evoli'));
     await tester.pumpAndSettle();
     // Pokédex screen with artwork and number in the detail next to the list.
     expect(find.byType(PokemonHeader), findsOneWidget);
@@ -451,7 +466,7 @@ void main() {
     await _pump(tester, const Size(500, 1600));
     await _selectGame(tester, 'Rot');
     await _search(tester, 'Pikachu');
-    await tester.tap(find.widgetWithText(ListTile, 'Pikachu'));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Pikachu'));
     await tester.pumpAndSettle();
 
     final scrollable = _detailScrollable();
@@ -500,7 +515,7 @@ void main() {
       expect(find.widgetWithText(ChoiceChip, dex), findsOneWidget);
     }
     // Paldea is preselected: regional order and three-digit numbers.
-    final rows = find.byType(ListTile);
+    final rows = find.byType(PokemonRow);
     expect(
       find.descendant(of: rows.first, matching: find.text('Pummeluff')),
       findsOneWidget,
@@ -508,16 +523,16 @@ void main() {
     expect(find.text('#060'), findsOneWidget);
     // Numbers mean the numbers shown in the regional Pokédex.
     await _search(tester, '74');
-    expect(find.widgetWithText(ListTile, 'Pikachu'), findsOneWidget);
+    expect(find.widgetWithText(PokemonRow, 'Pikachu'), findsOneWidget);
     await _search(tester, '#025');
-    expect(find.widgetWithText(ListTile, 'Pikachu'), findsNothing);
+    expect(find.widgetWithText(PokemonRow, 'Pikachu'), findsNothing);
     await _search(tester, 'Bisasam');
-    expect(find.widgetWithText(ListTile, 'Bisasam'), findsNothing);
+    expect(find.widgetWithText(PokemonRow, 'Bisasam'), findsNothing);
 
     // Blueberry has Bulbasaur under its own number.
     await tester.tap(find.widgetWithText(ChoiceChip, 'Blaubeer-Akademie'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(ListTile, 'Bisasam'), findsOneWidget);
+    expect(find.widgetWithText(PokemonRow, 'Bisasam'), findsOneWidget);
     expect(find.text('#164'), findsOneWidget);
 
     // Every Pokémon of the game, by national number; the choice is kept.
@@ -538,7 +553,7 @@ void main() {
 
     // The detail page names the regional numbers of the game.
     await _search(tester, 'Pikachu');
-    await tester.tap(find.widgetWithText(ListTile, 'Pikachu'));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Pikachu'));
     await tester.pumpAndSettle();
     expect(find.text('Paldea #074'), findsOneWidget);
   });
@@ -733,8 +748,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Filter (1)'), findsOneWidget);
-    expect(find.widgetWithText(ListTile, 'Glumanda'), findsOneWidget);
-    expect(find.widgetWithText(ListTile, 'Pikachu'), findsNothing);
+    expect(find.widgetWithText(PokemonRow, 'Glumanda'), findsOneWidget);
+    expect(find.widgetWithText(PokemonRow, 'Pikachu'), findsNothing);
 
     // Save as a preset.
     await tester.tap(find.text('Filter (1)'));
@@ -748,10 +763,18 @@ void main() {
     expect((await h.presets.loadAll()).single.filter.types, {PokemonType.fire});
 
     // Deselecting the preset resets the filter.
+    await tester.drag(
+      find.descendant(
+        of: find.byType(FilterBar),
+        matching: find.byType(ListView),
+      ),
+      const Offset(-300, 0),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Feuer'));
     await tester.pumpAndSettle();
     expect(find.text('Filter'), findsOneWidget);
-    expect(find.widgetWithText(ListTile, 'Bisasam'), findsOneWidget);
+    expect(find.widgetWithText(PokemonRow, 'Bisasam'), findsOneWidget);
   });
 
   testWidgets('global checklist combines all games', (tester) async {
@@ -883,7 +906,7 @@ void main() {
     // Pichu is not in Champions; the evolution only shows in games with Pichu.
     await _selectGame(tester, 'Gold');
     await _search(tester, 'pikachu');
-    await tester.tap(find.widgetWithText(ListTile, 'Pikachu'));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Pikachu'));
     await tester.pumpAndSettle();
 
     final details = ProviderScope.containerOf(
@@ -933,21 +956,34 @@ void main() {
   ) async {
     await _pump(tester, const Size(500, 2400));
     await _search(tester, 'pikachu');
-    await tester.tap(find.widgetWithText(ListTile, 'Pikachu'));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Pikachu'));
     await tester.pumpAndSettle();
     expect(find.text('Maus-Pokémon'), findsOneWidget);
     expect(find.text('Pokédex-Eintrag'), findsOneWidget);
     expect(find.text('Aus Legenden: Z-A'), findsOneWidget);
-    expect(find.text('Steckbrief'), findsOneWidget);
     expect(find.text('0,4 m'), findsOneWidget);
-    expect(find.text('50 % männlich, 50 % weiblich'), findsOneWidget);
-    expect(find.text('190 / 255'), findsOneWidget);
+    Finder facts(Type section, String text) => find.descendant(
+      of: find.byType(section, skipOffstage: false),
+      matching: find.textContaining(text, skipOffstage: false),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Zucht'),
+      300,
+      scrollable: _detailScrollable(),
+    );
+    expect(facts(BreedingFacts, '50 % männlich'), findsOneWidget);
+    expect(facts(BreedingFacts, '50 % weiblich'), findsOneWidget);
+    // 190 of 255: chance with a Poké Ball at full HP.
+    expect(facts(TrainingFacts, '190 / 255'), findsOneWidget);
+    expect(facts(TrainingFacts, '35,2 %'), findsOneWidget);
+    await tester.drag(_detailScrollable(), const Offset(0, 9000));
+    await tester.pumpAndSettle();
 
     // Red has its own entry; gender and current values do not apply.
     await _selectGame(tester, 'Rot');
     expect(find.text('Aus Rot'), findsOneWidget);
-    expect(find.text('50 % männlich, 50 % weiblich'), findsNothing);
-    expect(find.text('190 / 255'), findsNothing);
+    expect(find.byType(BreedingFacts, skipOffstage: false), findsNothing);
+    expect(find.byType(TrainingFacts, skipOffstage: false), findsNothing);
 
     // Colosseum has none: the newest one, and the page says so.
     await _selectGame(tester, 'Colosseum');
@@ -966,7 +1002,7 @@ void main() {
     // The app opens on the International Pokédex.
     expect(find.text('Internationaler Pokédex'), findsWidgets);
     await _search(tester, 'Piepi');
-    await tester.tap(find.widgetWithText(ListTile, 'Piepi'));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Piepi'));
     await tester.pumpAndSettle();
     // Newest data (Fairy since Gen 6) with the game it comes from.
     expect(find.widgetWithText(TypeBadge, 'Fee'), findsOneWidget);
@@ -1003,7 +1039,7 @@ void main() {
   ) async {
     await _pump(tester, const Size(500, 2400));
     await _search(tester, 'Pikachu');
-    await tester.tap(find.widgetWithText(ListTile, 'Pikachu'));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Pikachu'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.textContaining('Fundorte in diesen Spielen'),
@@ -1085,7 +1121,7 @@ void main() {
   testWidgets('switching the game never plays the caught pop', (tester) async {
     await _pump(tester, const Size(500, 2400));
     await _search(tester, 'Pikachu');
-    await tester.tap(find.widgetWithText(ListTile, 'Pikachu'));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Pikachu'));
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(
       tester.element(find.byType(Scaffold).first),
@@ -1123,7 +1159,7 @@ void main() {
   ) async {
     await _pump(tester, const Size(500, 2400));
     await _search(tester, 'Pikachu');
-    await tester.tap(find.widgetWithText(ListTile, 'Pikachu'));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Pikachu'));
     await tester.pumpAndSettle();
     final raichu = find.descendant(
       of: find.byType(EvolutionChain),
@@ -1169,7 +1205,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await _search(tester, 'Pikachu');
-    await tester.tap(find.widgetWithText(ListTile, 'Pikachu'));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Pikachu'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.descendant(
@@ -1221,7 +1257,7 @@ void main() {
   ) async {
     await _pump(tester, const Size(500, 2400));
     await _search(tester, 'Pikachu');
-    await tester.tap(find.widgetWithText(ListTile, 'Pikachu').first);
+    await tester.tap(find.widgetWithText(PokemonRow, 'Pikachu').first);
     await tester.pumpAndSettle();
     // Swipe to the next result (another Pikachu form).
     await tester.fling(find.byType(PageView), const Offset(-400, 0), 1000);
@@ -1231,7 +1267,10 @@ void main() {
           find.descendant(
             of: find.byType(PokemonHeader),
             matching: find.byWidgetPredicate(
-              (w) => w is Text && w.style?.fontSize == 28,
+              (w) =>
+                  w is Text &&
+                  w.textAlign == TextAlign.center &&
+                  w.style?.fontSize == 32,
             ),
           ),
         )
@@ -1300,7 +1339,7 @@ void main() {
   ) async {
     await _pump(tester, const Size(500, 2400));
     await _search(tester, 'Pikachu');
-    await tester.tap(find.widgetWithText(ListTile, 'Pikachu'));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Pikachu'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.textContaining('Fundorte in diesen Spielen'),
@@ -1324,7 +1363,7 @@ void main() {
   testWidgets('undo only reverts the game, not other settings', (tester) async {
     await _pump(tester, const Size(500, 2400));
     await _search(tester, 'Pikachu');
-    await tester.tap(find.widgetWithText(ListTile, 'Pikachu'));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Pikachu'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.textContaining('Fundorte in diesen Spielen'),
@@ -1763,19 +1802,19 @@ void main() {
     // Thumbnails in the list.
     expect(
       find.descendant(
-        of: find.widgetWithText(ListTile, 'Pikachu'),
+        of: find.widgetWithText(PokemonRow, 'Pikachu'),
         matching: find.byType(Image),
       ),
       findsOneWidget,
     );
-    await tester.tap(find.widgetWithText(ListTile, 'Pikachu'));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Pikachu'));
     await tester.pumpAndSettle();
 
     // Screen background in the artwork's colour.
     final rgb = SqliteMediaLibrary.open(_mediaPath);
     addTearDown(rgb.close);
     expect(
-      tester.widget<PokemonHeader>(find.byType(PokemonHeader)).tint,
+      tester.widget<TintedTheme>(find.byType(TintedTheme).first).tint,
       Color(0xFF000000 | rgb.artworkColor(const FormId('pikachu'))!),
     );
 
@@ -1801,11 +1840,7 @@ void main() {
     );
     final modern = headerBytes();
 
-    await tester.scrollUntilVisible(
-      find.text('Galerie'),
-      300,
-      scrollable: _detailScrollable(),
-    );
+    await _openTab(tester, 'Galerie');
     await tester.scrollUntilVisible(
       find.text('Rot / Blau'),
       300,
@@ -1836,7 +1871,7 @@ void main() {
     await _selectGame(tester, 'Rot');
 
     await _search(tester, 'sandan');
-    await tester.tap(find.widgetWithText(ListTile, 'Sandan'));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Sandan'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.textContaining('Durch Tausch aus'),
@@ -1848,7 +1883,7 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     await _search(tester, 'mew');
-    await tester.tap(find.widgetWithText(ListTile, 'Mew'));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Mew'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.textContaining('Event-Verteilungen'),
@@ -1944,6 +1979,190 @@ void main() {
       expect(find.textContaining('ist aktuell'), findsOneWidget);
     },
   );
+
+  testWidgets('favourites: marked on the page or by long press, filtered', (
+    tester,
+  ) async {
+    final h = await _pump(tester, const Size(500, 1400));
+    await _search(tester, 'Pikachu');
+    await tester.tap(find.widgetWithText(PokemonRow, 'Pikachu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Favorit'));
+    await tester.pumpAndSettle();
+    var entry = (await h.collection
+        .loadAll())[favoriteKey(const FormId('pikachu'))];
+    expect(entry?.favorite, isTrue);
+    expect(entry?.caught, isFalse);
+
+    // Favourites do not depend on the game.
+    await _selectGame(tester, 'Rot');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await _search(tester, '');
+    await tester.tap(find.widgetWithText(FilterChip, 'Favoriten'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PokemonRow), findsOneWidget);
+    expect(find.widgetWithText(PokemonRow, 'Pikachu'), findsOneWidget);
+
+    await tester.longPress(find.widgetWithText(PokemonRow, 'Pikachu'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PokemonRow), findsNothing);
+    entry = (await h.collection
+        .loadAll())[favoriteKey(const FormId('pikachu'))];
+    expect(entry, isNull);
+  });
+
+  testWidgets('the list sorts by name and stats, again to reverse', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(500, 1800));
+    List<int> totals() => [
+      for (final row in tester.widgetList<PokemonRow>(find.byType(PokemonRow)))
+        row.item.profile.baseStats!.total(unifiedSpecial: false),
+    ];
+    await tester.tap(find.widgetWithText(FilterChip, 'Nummer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Summe'));
+    await tester.pumpAndSettle();
+    final descending = totals();
+    expect(descending, [...descending]..sort((a, b) => b.compareTo(a)));
+    await tester.tap(find.widgetWithText(ListTile, 'Summe'));
+    await tester.pumpAndSettle();
+    final ascending = totals();
+    expect(ascending, [...ascending]..sort());
+    expect(ascending.first, lessThan(descending.first));
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilterChip, 'Summe'), findsOneWidget);
+  });
+
+  testWidgets('stats: lowest and highest values per level', (tester) async {
+    await _pump(tester, const Size(500, 2400));
+    await _search(tester, 'Pikachu');
+    await tester.tap(find.widgetWithText(PokemonRow, 'Pikachu'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Max.'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Max.'));
+    await tester.pumpAndSettle();
+    // Known values of a Speed 90 Pokémon at level 100.
+    expect(find.text('306'), findsOneWidget);
+    await tester.tap(find.text('Min.'));
+    await tester.pumpAndSettle();
+    expect(find.text('166'), findsOneWidget);
+  });
+
+  testWidgets('teams tab: new team, then listed there', (tester) async {
+    final h = await _pump(tester, const Size(500, 1800));
+    await _search(tester, 'Pikachu');
+    await tester.tap(find.widgetWithText(PokemonRow, 'Pikachu'));
+    await tester.pumpAndSettle();
+    await _openTab(tester, 'Teams');
+    expect(find.text('Dieses Pokémon ist noch in keinem Team'), findsOneWidget);
+    await tester.tap(find.text('Neues Team mit diesem Pokémon'));
+    await tester.pumpAndSettle();
+    final team = (await h.teams.loadAll()).single;
+    expect(team.members.single.form, const FormId('pikachu'));
+    expect(find.text(team.name), findsWidgets);
+
+    await tester.tap(find.text('Dex').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Teams mit diesem Pokémon'), findsOneWidget);
+    await tester.tap(find.text('Zu einem Team hinzufügen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, team.name));
+    await tester.pumpAndSettle();
+    expect((await h.teams.loadAll()).single.members, hasLength(2));
+  });
+
+  testWidgets('the shortcut leads to the next Pokémon', (tester) async {
+    await _pump(tester, const Size(500, 1400));
+    await tester.tap(find.widgetWithText(PokemonRow, 'Bisasam'));
+    await tester.pumpAndSettle();
+    final semantics = tester.ensureSemantics();
+    final next = find.bySemanticsLabel(RegExp('^Nächstes: '));
+    final name = tester.getSemantics(next).label.replaceFirst('Nächstes: ', '');
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(PokemonHeader),
+        matching: find.text(name),
+      ),
+      findsOneWidget,
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('reference: every page opens and leads on', (tester) async {
+    await _pump(tester, const Size(500, 1800));
+    Future<void> open(String title) async {
+      await tester.tap(find.widgetWithText(ListTile, title));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> back() async {
+      await tester.tap(find.byType(BackButton).last);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.byIcon(Icons.menu_book_outlined).first);
+    await tester.pumpAndSettle();
+
+    // Type calculator: Electric against Flying does double damage.
+    await open('Typen-Rechner');
+    await tester.tap(find.widgetWithText(FilterChip, 'Flug'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.widgetWithText(MatchupGroup, 'Schwach gegen'),
+        matching: find.widgetWithText(TypeBadge, 'Elektro'),
+      ),
+      findsOneWidget,
+    );
+    await back();
+
+    await open('Wesen');
+    expect(find.text('Hart'), findsWidgets);
+    await back();
+
+    await open('Attacken');
+    await tester.enterText(find.byType(SearchField).last, 'Donnerblitz');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Donnerblitz'));
+    await tester.pumpAndSettle();
+    expect(find.text('Änderungen zwischen den Spielen'), findsOneWidget);
+    await back();
+    await back();
+
+    await open('Items');
+    await tester.enterText(find.byType(SearchField).last, 'Kugelblitz');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Kugelblitz'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ItemPage), findsOneWidget);
+    expect(find.text('Pikachu · 5 %'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('compare shows both Pokémon', (tester) async {
+    await _pump(tester, const Size(500, 2400));
+    await _search(tester, 'Pikachu');
+    await tester.tap(find.widgetWithText(PokemonRow, 'Pikachu'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Vergleichen mit …'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vergleichen mit …'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(SearchField).last, 'Glurak');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Glurak').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(ComparePage), findsOneWidget);
+    expect(find.text('Pikachu'), findsWidgets);
+    expect(find.text('Glurak'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 extension<T> on T {

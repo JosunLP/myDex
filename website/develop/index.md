@@ -7,13 +7,13 @@ At the end of this page the domain tests pass on your machine – the check that
 | Tool | Version | Why |
 |---|---|---|
 | Git | any | Clone the repository |
-| Flutter SDK | **3.47.8** (stable) – the version CI uses | App, Dart SDK and all packages |
+| Flutter SDK | **3.50.4** (stable) – the version CI uses | App, Dart SDK and all packages |
 | Node.js | 20 or newer | Only for this handbook |
 
 Install Flutter from [flutter.dev](https://docs.flutter.dev/get-started/install) and check:
 
 ```sh
-flutter --version   # Flutter 3.47.8 • Dart 3.13.x
+flutter --version   # Flutter 3.50.4 • Dart 3.14.x
 ```
 
 ## 2. Clone and fetch dependencies

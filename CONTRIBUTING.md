@@ -5,7 +5,7 @@ Thanks for helping! This page gets you from a fresh clone to a pull request. The
 
 ## Local setup
 
-1. Install Flutter **3.47.8** (stable) – the version CI uses. On Linux also `ninja-build` and
+1. Install Flutter **3.50.4** (stable) – the version CI uses. On Linux also `ninja-build` and
    `libgtk-3-dev` for desktop builds.
 2. Clone and resolve the workspace:
 

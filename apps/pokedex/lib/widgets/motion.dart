@@ -222,7 +222,9 @@ class _PressScaleState extends State<PressScale> {
   bool _pressed = false;
 
   void _set(bool value) {
-    if (_pressed != value) setState(() => _pressed = value);
+    // Lifting the finger may already have removed the widget (a long press
+    // that takes a favourite off the list).
+    if (mounted && _pressed != value) setState(() => _pressed = value);
   }
 
   @override

@@ -144,8 +144,65 @@ TextTheme _textTheme(ColorScheme scheme) {
       .apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
 }
 
-ThemeData buildTheme(Brightness brightness) {
-  final scheme = _scheme(brightness);
+/// Scheme of a screen in the colour of a Pokémon or type: the page takes the
+/// colour, cards stay calm. Every pair keeps the contrast of its tones.
+ColorScheme _tintedScheme(Color tint, Brightness brightness) {
+  final base = ColorScheme.fromSeed(seedColor: tint, brightness: brightness);
+  final dark = brightness == Brightness.dark;
+  return base.copyWith(
+    surface: dark
+        ? Color.lerp(base.primaryContainer, Colors.black, 0.46)
+        : Color.lerp(base.primaryContainer, Colors.white, 0.3),
+    onSurface: dark ? base.onPrimaryContainer : const Color(0xFF16181A),
+    onSurfaceVariant: dark
+        ? Color.lerp(base.onSurfaceVariant, Colors.white, 0.25)
+        : Color.lerp(base.onSurfaceVariant, Colors.black, 0.25),
+    primaryContainer: dark
+        ? base.primaryContainer
+        : Color.lerp(base.primaryContainer, base.primary, 0.16),
+    onPrimaryContainer: dark
+        ? base.onPrimaryContainer
+        : const Color(0xFF16181A),
+    surfaceContainerLow: dark
+        ? const Color(0xFF121314)
+        : base.surfaceContainerLowest,
+    outlineVariant: dark
+        ? Color.lerp(base.outlineVariant, Colors.black, 0.1)
+        : base.outlineVariant,
+  );
+}
+
+final _tinted = <(Color, Brightness), ThemeData>{};
+
+/// [buildTheme] in the colour [tint]; the latest ones are kept, as building
+/// a theme takes longer than a frame should wait for on every swipe.
+ThemeData tintedTheme(Color tint, Brightness brightness) {
+  final key = (tint, brightness);
+  final theme =
+      _tinted.remove(key) ??
+      _buildTheme(_tintedScheme(tint, brightness), brightness);
+  if (_tinted.length >= 24) _tinted.remove(_tinted.keys.first);
+  return _tinted[key] = theme;
+}
+
+/// Shows [child] in the colour of a Pokémon, type or item.
+class TintedTheme extends StatelessWidget {
+  const TintedTheme({super.key, required this.tint, required this.child});
+
+  final Color tint;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: tintedTheme(tint, Theme.of(context).brightness),
+    child: child,
+  );
+}
+
+ThemeData buildTheme(Brightness brightness) =>
+    _buildTheme(_scheme(brightness), brightness);
+
+ThemeData _buildTheme(ColorScheme scheme, Brightness brightness) {
   final text = _textTheme(scheme);
   const stadium = StadiumBorder();
   final controlText = text.labelLarge;
@@ -409,6 +466,30 @@ Color typeColor(PokemonType type) => switch (type) {
   PokemonType.steel => const Color(0xFFB7B7CE),
   PokemonType.fairy => const Color(0xFFD685AD),
 };
+
+/// Fill, outline and text of a type badge. Dark mode uses deep fills with a
+/// bright outline, light mode the plain type colour; the text reaches 4.5:1
+/// on the fill for every type.
+({Color fill, Color outline, Color text}) typeStyle(
+  PokemonType type,
+  Brightness brightness,
+) {
+  final color = typeColor(type);
+  if (brightness == Brightness.light) {
+    return (
+      fill: color,
+      outline: Color.lerp(color, Colors.black, 0.18)!,
+      text: onTypeColor(color),
+    );
+  }
+  // The brighter the colour, the more it is darkened.
+  final depth = 0.38 + color.computeLuminance() * 0.4;
+  return (
+    fill: Color.lerp(color, Colors.black, depth.clamp(0, 0.7))!,
+    outline: Color.lerp(color, Colors.white, 0.12)!,
+    text: Color.lerp(color, Colors.white, 0.82)!,
+  );
+}
 
 /// Lighter top stop of a type colour's gradient (badges).
 Color typeHighlight(Color color) => Color.lerp(color, Colors.white, 0.08)!;

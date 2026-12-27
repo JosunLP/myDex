@@ -14,7 +14,10 @@ import '../dex/detail_sections.dart';
 
 /// Effectiveness of types in the rules of the selected game.
 class TypeToolPage extends ConsumerStatefulWidget {
-  const TypeToolPage({super.key});
+  const TypeToolPage({super.key, this.initial = const []});
+
+  /// Defending types to start with.
+  final List<PokemonType> initial;
 
   @override
   ConsumerState<TypeToolPage> createState() => _TypeToolPageState();
@@ -24,7 +27,7 @@ class _TypeToolPageState extends ConsumerState<TypeToolPage> {
   bool _attack = false;
 
   /// Chosen types, oldest first: one for attacking, up to two defending.
-  List<PokemonType> _types = const [];
+  late List<PokemonType> _types = widget.initial.take(2).toList();
 
   void _toggle(PokemonType t) => setState(() {
     if (_types.contains(t)) {
@@ -55,7 +58,7 @@ class _TypeToolPageState extends ConsumerState<TypeToolPage> {
       appBar: AppBar(
         title: Text(l10n.typeToolTitle),
         actions: const [
-          Flexible(child: GameContextSelector()),
+          Flexible(child: GameContextSelector(compact: true)),
           SizedBox(width: Space.s),
         ],
       ),
@@ -109,7 +112,7 @@ class _TypeToolPageState extends ConsumerState<TypeToolPage> {
                     children: [
                       for (final t in chart.types)
                         FilterChip(
-                          avatar: CircleAvatar(backgroundColor: typeColor(t)),
+                          avatar: TypeIcon(t, size: 18),
                           showCheckmark: false,
                           label: Text(l10n.typeName(t.key)),
                           selected: types.contains(t),
@@ -162,22 +165,10 @@ class _AttackResult extends StatelessWidget {
     ];
     if (rows.every((r) => r.$3.isEmpty)) return Text(l10n.matchupNeutral);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final (label, factor, types) in rows)
-          if (types.isNotEmpty) ...[
-            Text(label, style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: Space.s),
-            Wrap(
-              spacing: Space.xs,
-              runSpacing: Space.xs,
-              children: [
-                for (final t in types)
-                  TypeBadge(t, dense: true, trailing: factor),
-              ],
-            ),
-            const SizedBox(height: Space.m),
-          ],
+          if (types.isNotEmpty)
+            MatchupGroup(label: label, factor: factor, types: types),
       ],
     );
   }
